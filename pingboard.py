@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 import argparse
+import fcntl
+import os
 import sqlite3
 import sys
 
@@ -7,6 +9,9 @@ import yaml
 
 import store
 from checks import check
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 class ConfigError(Exception):
@@ -46,7 +51,16 @@ def check_site(n, site):
         raise ConfigError('site %d: url must start with http or https' % n)
 
 
-def run(db, sites):
+def lock(path):
+    f = open(path, 'a')
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except IOError:
+        return None
+    return f
+
+
+def run(db, sites, quiet=False):
     failed = 0
     for site in sites:
         result = check(site['url'])
@@ -57,25 +71,36 @@ def run(db, sites):
         else:
             line = '%-20s DOWN  %s' % (site['name'], result['error'])
             failed += 1
+        if quiet and result['ok']:
+            continue
         print line.encode('utf-8')
     return 1 if failed else 0
 
 
 def main():
     parser = argparse.ArgumentParser(description='check if sites are up')
-    parser.add_argument('-c', '--config', default='sites.yaml')
-    parser.add_argument('-d', '--db', default='pingboard.db')
+    parser.add_argument('-c', '--config',
+                        default=os.path.join(HERE, 'sites.yaml'))
+    parser.add_argument('-d', '--db',
+                        default=os.path.join(HERE, 'pingboard.db'))
+    parser.add_argument('-q', '--quiet', action='store_true',
+                        help='print only failed sites')
     args = parser.parse_args()
     try:
         conf = load_config(args.config)
+        # keep the file open, lock is gone when it closes
+        lock_file = lock(args.db + '.lock')
+        if lock_file is None:
+            print >>sys.stderr, 'pingboard: last run is not finished'
+            return 3
         db = store.connect(args.db)
     except ConfigError as e:
         print >>sys.stderr, 'pingboard: %s' % e
         return 2
-    except sqlite3.Error as e:
+    except (sqlite3.Error, IOError) as e:
         print >>sys.stderr, 'pingboard: cannot open %s: %s' % (args.db, e)
         return 2
-    return run(db, conf['sites'])
+    return run(db, conf['sites'], args.quiet)
 
 
 if __name__ == '__main__':

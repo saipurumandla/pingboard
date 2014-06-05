@@ -1,3 +1,4 @@
 *.pyc
 sites.yaml
 *.db
+*.lock
