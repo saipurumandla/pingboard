@@ -5,7 +5,8 @@ SCHEMA = '''
 create table if not exists sites (
     id integer primary key,
     name text not null unique,
-    url text not null
+    url text not null,
+    alerted integer not null default 0
 );
 create table if not exists checks (
     id integer primary key,
@@ -23,6 +24,10 @@ def connect(path):
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    columns = [row['name'] for row in db.execute('pragma table_info(sites)')]
+    if 'alerted' not in columns:
+        db.execute('alter table sites '
+                   'add column alerted integer not null default 0')
     return db
 
 
@@ -47,3 +52,15 @@ def save_check(db, site, result):
                    'error) values (?, ?, ?, ?, ?, ?)',
                    (site, at, result['ok'], result['status_code'],
                     result['ms'], result['error']))
+    return at
+
+
+def is_alerted(db, site):
+    row = db.execute('select alerted from sites where id = ?',
+                     (site,)).fetchone()
+    return bool(row['alerted'])
+
+
+def set_alerted(db, site, value):
+    with db:
+        db.execute('update sites set alerted = ? where id = ?', (value, site))

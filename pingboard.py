@@ -2,11 +2,14 @@
 import argparse
 import fcntl
 import os
+import smtplib
+import socket
 import sqlite3
 import sys
 
 import yaml
 
+import alerts
 import store
 from checks import check
 
@@ -38,6 +41,8 @@ def load_config(path):
         if site['name'] in names:
             raise ConfigError('site %d: name is used twice' % n)
         names.add(site['name'])
+    if data.get('mail') is not None:
+        check_mail(data['mail'])
     return data
 
 
@@ -51,6 +56,17 @@ def check_site(n, site):
         raise ConfigError('site %d: url must start with http or https' % n)
 
 
+def check_mail(mail):
+    if not isinstance(mail, dict):
+        raise ConfigError('mail: needs from and to')
+    if isinstance(mail.get('to'), basestring):
+        mail['to'] = [mail['to']]
+    if not mail.get('from') or not mail.get('to'):
+        raise ConfigError('mail: needs from and to')
+    if mail.get('user') and not mail.get('password'):
+        raise ConfigError('mail: user is set but password is missing')
+
+
 def lock(path):
     f = open(path, 'a')
     try:
@@ -60,20 +76,36 @@ def lock(path):
     return f
 
 
-def run(db, sites, quiet=False):
+def send_alert(db, mail, site, site_id, result, at):
+    if result['ok']:
+        store.set_alerted(db, site_id, False)
+    elif not store.is_alerted(db, site_id):
+        alerts.site_down(mail, site, result, at)
+        store.set_alerted(db, site_id, True)
+
+
+def run(db, conf, quiet=False):
+    mail = conf.get('mail')
     failed = 0
-    for site in sites:
+    for site in conf['sites']:
         result = check(site['url'])
-        store.save_check(db, store.site_id(db, site['name'], site['url']),
-                         result)
+        site_id = store.site_id(db, site['name'], site['url'])
+        at = store.save_check(db, site_id, result)
         if result['ok']:
             line = '%-20s ok    %d ms' % (site['name'], result['ms'])
         else:
             line = '%-20s DOWN  %s' % (site['name'], result['error'])
             failed += 1
-        if quiet and result['ok']:
-            continue
-        print line.encode('utf-8')
+        if not (quiet and result['ok']):
+            print line.encode('utf-8')
+
+        if mail:
+            try:
+                send_alert(db, mail, site, site_id, result, at)
+            except (smtplib.SMTPException, socket.error) as e:
+                print >>sys.stderr, 'pingboard: mail not sent: %s' % e
+                # skip mail for the rest, next run will try again
+                mail = None
     return 1 if failed else 0
 
 
@@ -100,7 +132,7 @@ def main():
     except (sqlite3.Error, IOError) as e:
         print >>sys.stderr, 'pingboard: cannot open %s: %s' % (args.db, e)
         return 2
-    return run(db, conf['sites'], args.quiet)
+    return run(db, conf, args.quiet)
 
 
 if __name__ == '__main__':
