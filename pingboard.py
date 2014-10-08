@@ -77,9 +77,11 @@ def lock(path):
 
 
 def send_alert(db, mail, site, site_id, result, at):
-    if result['ok']:
+    alerted = store.is_alerted(db, site_id)
+    if result['ok'] and alerted:
+        alerts.site_up(mail, site, at)
         store.set_alerted(db, site_id, False)
-    elif not store.is_alerted(db, site_id):
+    elif not result['ok'] and not alerted:
         alerts.site_down(mail, site, result, at)
         store.set_alerted(db, site_id, True)
 
