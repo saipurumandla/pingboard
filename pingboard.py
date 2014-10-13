@@ -15,6 +15,7 @@ from checks import check
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FAILS_FOR_ALERT = 2
 
 
 class ConfigError(Exception):
@@ -81,7 +82,7 @@ def send_alert(db, mail, site, site_id, result, at):
     if result['ok'] and alerted:
         alerts.site_up(mail, site, at)
         store.set_alerted(db, site_id, False)
-    elif not result['ok'] and not alerted:
+    elif store.fails_in_row(db, site_id) >= FAILS_FOR_ALERT and not alerted:
         alerts.site_down(mail, site, result, at)
         store.set_alerted(db, site_id, True)
 

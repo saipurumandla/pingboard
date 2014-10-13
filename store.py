@@ -55,6 +55,13 @@ def save_check(db, site, result):
     return at
 
 
+def fails_in_row(db, site):
+    row = db.execute('select count(*) from checks where site_id = ? and id > '
+                     '(select coalesce(max(id), 0) from checks '
+                     'where site_id = ? and ok = 1)', (site, site)).fetchone()
+    return row[0]
+
+
 def is_alerted(db, site):
     row = db.execute('select alerted from sites where id = ?',
                      (site,)).fetchone()
