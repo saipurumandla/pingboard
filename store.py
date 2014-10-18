@@ -71,3 +71,10 @@ def is_alerted(db, site):
 def set_alerted(db, site, value):
     with db:
         db.execute('update sites set alerted = ? where id = ?', (value, site))
+
+
+def last_checks(db, count):
+    for site in db.execute('select * from sites order by name').fetchall():
+        yield site, db.execute('select * from checks where site_id = ? '
+                               'order by id desc limit ?',
+                               (site['id'], count)).fetchall()

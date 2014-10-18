@@ -1,11 +1,13 @@
 #!/usr/bin/env python
 import argparse
+import calendar
 import fcntl
 import os
 import smtplib
 import socket
 import sqlite3
 import sys
+from datetime import datetime
 
 import yaml
 
@@ -112,15 +114,54 @@ def run(db, conf, quiet=False):
     return 1 if failed else 0
 
 
+def to_local(at):
+    utc = datetime.strptime(at, '%Y-%m-%d %H:%M:%S')
+    return datetime.fromtimestamp(calendar.timegm(utc.timetuple()))
+
+
+def report(db, count):
+    for site, checks in store.last_checks(db, count):
+        print site['name'].encode('utf-8')
+        if not checks:
+            print '  no checks yet'
+        for c in checks:
+            state = '%d ms' % c['ms'] if c['ok'] else 'DOWN  %s' % c['error']
+            print '  %s  %s' % (to_local(c['at']), state)
+
+
 def main():
     parser = argparse.ArgumentParser(description='check if sites are up')
+    parser.add_argument('command', nargs='?', default='check',
+                        choices=['check', 'report'])
     parser.add_argument('-c', '--config',
                         default=os.path.join(HERE, 'sites.yaml'))
     parser.add_argument('-d', '--db',
                         default=os.path.join(HERE, 'pingboard.db'))
     parser.add_argument('-q', '--quiet', action='store_true',
                         help='print only failed sites')
+    parser.add_argument('-n', '--count', type=int, default=10,
+                        help='checks for each site in report')
     args = parser.parse_args()
+    if args.count < 1:
+        parser.error('count must be 1 or more')
+    if args.command == 'report':
+        return show_report(args.db, args.count)
+    return run_checks(args)
+
+
+def show_report(path, count):
+    if not os.path.exists(path):
+        print >>sys.stderr, 'pingboard: no database %s yet' % path
+        return 2
+    try:
+        report(store.connect(path), count)
+    except sqlite3.Error as e:
+        print >>sys.stderr, 'pingboard: cannot read %s: %s' % (path, e)
+        return 2
+    return 0
+
+
+def run_checks(args):
     try:
         conf = load_config(args.config)
         # keep the file open, lock is gone when it closes
