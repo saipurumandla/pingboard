@@ -101,6 +101,22 @@ class TestFiles(object):
         first.close()
         assert pingboard.lock(path) is not None
 
+    def test_error_is_in_log(self):
+        path = self.path('a.log')
+        code = self.main('-c', self.path('none.yaml'), '-l', path,
+                         '-d', self.path('a.db'))
+        eq_(code, 2)
+        with open(path) as f:
+            text = f.read()
+        assert 'ERROR cannot read' in text, text
+
+    def main(self, *args):
+        with mock.patch('sys.argv', ['pingboard.py'] + list(args)):
+            try:
+                return pingboard.main()
+            finally:
+                pingboard.log.handlers = []
+
 
 def test_to_local():
     with mock.patch.dict(os.environ, TZ='Asia/Tokyo'):

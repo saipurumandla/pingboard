@@ -2,3 +2,4 @@
 sites.yaml
 *.db
 *.lock
+*.log
