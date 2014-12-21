@@ -1,0 +1,16 @@
+sites:
+  - name: example
+    url: http://example.com/
+  - name: python
+    url: https://www.python.org/
+
+# remove this part if you dont want mail
+mail:
+  host: smtp.example.com
+  port: 587
+  tls: yes
+  user: ping@example.com
+  password: change-me
+  from: ping@example.com
+  to:
+    - you@example.com
