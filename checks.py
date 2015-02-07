@@ -7,9 +7,6 @@ import requests
 TIMEOUT = 10
 USER_AGENT = 'pingboard/0.1'
 
-# requests has no read timeout when stream=True, so set it here
-socket.setdefaulttimeout(TIMEOUT)
-
 
 def check(url):
     result = {'ok': False, 'status_code': None, 'ms': None, 'error': None}

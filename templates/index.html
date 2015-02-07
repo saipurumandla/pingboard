@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>Sites</h1>
+{% if sites %}
+<table>
+  <tr><th>Site</th><th>Status</th></tr>
+  {% for site in sites %}
+  <tr>
+    <td><a href="{{ site.url }}">{{ site.name }}</a></td>
+    <td>{% if site.ok is none %}no checks yet{% elif site.ok %}up{% else %}DOWN, {{ site.error }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No sites yet. Run pingboard.py first.</p>
+{% endif %}
+{% endblock %}

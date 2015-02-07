@@ -78,3 +78,11 @@ def last_checks(db, count):
         yield site, db.execute('select * from checks where site_id = ? '
                                'order by id desc limit ?',
                                (site['id'], count)).fetchall()
+
+
+def current_status(db):
+    return db.execute(
+        'select sites.id, sites.name, sites.url, checks.at, checks.ok, '
+        'checks.ms, checks.error from sites left join checks on checks.id = '
+        '(select max(id) from checks where site_id = sites.id) '
+        'order by sites.name').fetchall()
