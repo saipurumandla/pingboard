@@ -1,3 +1,4 @@
+import calendar
 import sqlite3
 from datetime import datetime
 
@@ -18,6 +19,11 @@ create table if not exists checks (
     error text
 );
 '''
+
+
+def to_local(at):
+    utc = datetime.strptime(at, '%Y-%m-%d %H:%M:%S')
+    return datetime.fromtimestamp(calendar.timegm(utc.timetuple()))
 
 
 def connect(path):

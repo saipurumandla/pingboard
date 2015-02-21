@@ -2,7 +2,6 @@ import os
 import shutil
 import socket
 import tempfile
-import time
 
 import mock
 from nose.tools import eq_, assert_raises
@@ -116,11 +115,3 @@ class TestFiles(object):
                 return pingboard.main()
             finally:
                 pingboard.log.handlers = []
-
-
-def test_to_local():
-    with mock.patch.dict(os.environ, TZ='Asia/Tokyo'):
-        time.tzset()
-        eq_(str(pingboard.to_local('2014-11-22 20:00:00')),
-            '2014-11-23 05:00:00')
-    time.tzset()

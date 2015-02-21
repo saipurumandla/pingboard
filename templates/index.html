@@ -3,11 +3,13 @@
 <h1>Sites</h1>
 {% if sites %}
 <table>
-  <tr><th>Site</th><th>Status</th></tr>
+  <tr><th>Site</th><th>Status</th><th>Time</th><th>Last check</th></tr>
   {% for site in sites %}
   <tr>
     <td><a href="{{ site.url }}">{{ site.name }}</a></td>
     <td>{% if site.ok is none %}no checks yet{% elif site.ok %}up{% else %}DOWN, {{ site.error }}{% endif %}</td>
+    <td>{% if site.ms is not none %}{{ site.ms }} ms{% endif %}</td>
+    <td>{% if site.at %}{{ site.at|local }}{% endif %}</td>
   </tr>
   {% endfor %}
 </table>

@@ -3,7 +3,9 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import time
 
+import mock
 from nose.tools import eq_
 
 import store
@@ -53,3 +55,11 @@ def test_old_database_gets_alerted_column():
         eq_(store.is_alerted(store.connect(path), 1), False)
     finally:
         shutil.rmtree(folder)
+
+
+def test_to_local():
+    with mock.patch.dict(os.environ, TZ='Asia/Tokyo'):
+        time.tzset()
+        eq_(str(store.to_local('2014-11-22 20:00:00')),
+            '2014-11-23 05:00:00')
+    time.tzset()

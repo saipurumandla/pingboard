@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 import argparse
-import calendar
 import fcntl
 import logging
 import logging.handlers
@@ -10,7 +9,6 @@ import socket
 import sqlite3
 import sys
 import time
-from datetime import datetime
 
 import yaml
 
@@ -136,11 +134,6 @@ def run(db, conf, quiet=False):
     return 1 if failed else 0
 
 
-def to_local(at):
-    utc = datetime.strptime(at, '%Y-%m-%d %H:%M:%S')
-    return datetime.fromtimestamp(calendar.timegm(utc.timetuple()))
-
-
 def report(db, count):
     for site, checks in store.last_checks(db, count):
         print site['name'].encode('utf-8')
@@ -148,7 +141,7 @@ def report(db, count):
             print '  no checks yet'
         for c in checks:
             state = '%d ms' % c['ms'] if c['ok'] else 'DOWN  %s' % c['error']
-            print '  %s  %s' % (to_local(c['at']), state)
+            print '  %s  %s' % (store.to_local(c['at']), state)
 
 
 def main():

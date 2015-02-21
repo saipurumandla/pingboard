@@ -23,6 +23,11 @@ def close_db(error):
         g.db.close()
 
 
+@app.template_filter('local')
+def local_time(at):
+    return store.to_local(at).strftime('%Y-%m-%d %H:%M')
+
+
 @app.route('/')
 def index():
     return render_template('index.html', sites=store.current_status(get_db()))
