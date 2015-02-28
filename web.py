@@ -1,10 +1,11 @@
 import os
 
-from flask import Flask, g, render_template
+from flask import Flask, abort, g, render_template, request
 
 import store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PAGE_SIZE = 100
 
 app = Flask(__name__)
 app.config['DB'] = os.environ.get('PINGBOARD_DB',
@@ -31,6 +32,21 @@ def local_time(at):
 @app.route('/')
 def index():
     return render_template('index.html', sites=store.current_status(get_db()))
+
+
+@app.route('/site/<int:site_id>')
+def site(site_id):
+    db = get_db()
+    row = store.get_site(db, site_id)
+    if row is None:
+        abort(404)
+    before = request.args.get('before', type=int)
+    checks = store.history(db, site_id, before, PAGE_SIZE + 1)
+    older = None
+    if len(checks) > PAGE_SIZE:
+        checks = checks[:PAGE_SIZE]
+        older = checks[-1]['id']
+    return render_template('site.html', site=row, checks=checks, older=older)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+{% block title %}{{ site.name }} - pingboard{% endblock %}
+{% block content %}
+<h1>{{ site.name }}</h1>
+<p><a href="{{ site.url }}">{{ site.url }}</a></p>
+<h2>History</h2>
+{% if checks %}
+<table>
+  <tr><th>Checked</th><th>Status</th><th>Time</th></tr>
+  {% for check in checks %}
+  <tr>
+    <td>{{ check.at|local }}</td>
+    <td>{% if check.ok %}up{% else %}DOWN, {{ check.error }}{% endif %}</td>
+    <td>{% if check.ms is not none %}{{ check.ms }} ms{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No checks.</p>
+{% endif %}
+{% if older %}
+<p><a href="{{ url_for('site', site_id=site.id, before=older) }}">older</a></p>
+{% endif %}
+{% endblock %}

@@ -92,3 +92,17 @@ def current_status(db):
         'checks.ms, checks.error from sites left join checks on checks.id = '
         '(select max(id) from checks where site_id = sites.id) '
         'order by sites.name').fetchall()
+
+
+def get_site(db, site):
+    return db.execute('select * from sites where id = ?', (site,)).fetchone()
+
+
+def history(db, site, before=None, limit=100):
+    sql = 'select * from checks where site_id = ?'
+    args = [site]
+    if before:
+        sql += ' and id < ?'
+        args.append(before)
+    return db.execute(sql + ' order by id desc limit ?',
+                      args + [limit]).fetchall()
