@@ -29,6 +29,11 @@ def local_time(at):
     return store.to_local(at).strftime('%Y-%m-%d %H:%M')
 
 
+@app.template_filter('percent')
+def show_percent(value):
+    return '-' if value is None else '%.2f%%' % value
+
+
 @app.route('/')
 def index():
     return render_template('index.html', sites=store.current_status(get_db()))
@@ -46,7 +51,11 @@ def site(site_id):
     if len(checks) > PAGE_SIZE:
         checks = checks[:PAGE_SIZE]
         older = checks[-1]['id']
-    return render_template('site.html', site=row, checks=checks, older=older)
+    return render_template('site.html', site=row, checks=checks, older=older,
+                           day=store.uptime(db, site_id, 1),
+                           week=store.uptime(db, site_id, 7),
+                           month=store.uptime(db, site_id, 30),
+                           days=store.uptime_by_day(db, site_id, 30))
 
 
 if __name__ == '__main__':

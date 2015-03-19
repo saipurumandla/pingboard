@@ -63,3 +63,10 @@ def test_to_local():
         eq_(str(store.to_local('2014-11-22 20:00:00')),
             '2014-11-23 05:00:00')
     time.tzset()
+
+
+def test_percent():
+    eq_(store.percent(None, 0), None)
+    eq_(store.percent(0, 4), 0)
+    eq_(store.percent(4, 4), 100)
+    eq_(store.percent(99999, 100000), 99.99)

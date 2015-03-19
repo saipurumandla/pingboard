@@ -3,6 +3,20 @@
 {% block content %}
 <h1>{{ site.name }}</h1>
 <p><a href="{{ site.url }}">{{ site.url }}</a></p>
+<h2>Uptime</h2>
+<table>
+  <tr><th>Last 24 hours</th><td>{{ day|percent }}</td></tr>
+  <tr><th>Last 7 days</th><td>{{ week|percent }}</td></tr>
+  <tr><th>Last 30 days</th><td>{{ month|percent }}</td></tr>
+</table>
+{% if days %}
+<h2>Uptime by day</h2>
+<table>
+  {% for date, value in days %}
+  <tr><td>{{ date }}</td><td>{{ value|percent }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
 <h2>History</h2>
 {% if checks %}
 <table>

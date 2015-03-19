@@ -1,6 +1,6 @@
 import calendar
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 
 SCHEMA = '''
 create table if not exists sites (
@@ -21,8 +21,11 @@ create table if not exists checks (
 '''
 
 
+TIME_FORMAT = '%Y-%m-%d %H:%M:%S'
+
+
 def to_local(at):
-    utc = datetime.strptime(at, '%Y-%m-%d %H:%M:%S')
+    utc = datetime.strptime(at, TIME_FORMAT)
     return datetime.fromtimestamp(calendar.timegm(utc.timetuple()))
 
 
@@ -52,7 +55,7 @@ def site_id(db, name, url):
 
 def save_check(db, site, result):
     # always utc
-    at = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    at = datetime.utcnow().strftime(TIME_FORMAT)
     with db:
         db.execute('insert into checks (site_id, at, ok, status_code, ms, '
                    'error) values (?, ?, ?, ?, ?, ?)',
@@ -106,3 +109,27 @@ def history(db, site, before=None, limit=100):
         args.append(before)
     return db.execute(sql + ' order by id desc limit ?',
                       args + [limit]).fetchall()
+
+
+def percent(ok, total):
+    if not total:
+        return None
+    # cut, not round, so 99.999 is not shown as 100
+    return ok * 10000 // total / 100.0
+
+
+def uptime(db, site, days):
+    since = datetime.utcnow() - timedelta(days=days)
+    row = db.execute('select sum(ok), count(*) from checks '
+                     'where site_id = ? and at >= ?',
+                     (site, since.strftime(TIME_FORMAT))).fetchone()
+    return percent(row[0], row[1])
+
+
+def uptime_by_day(db, site, days):
+    since = datetime.now() - timedelta(days=days - 1)
+    rows = db.execute("select date(at, 'localtime') as day, sum(ok) as ok, "
+                      'count(*) as total from checks where site_id = ? '
+                      'and day >= ? group by day order by day desc',
+                      (site, since.strftime('%Y-%m-%d')))
+    return [(row['day'], percent(row['ok'], row['total'])) for row in rows]
