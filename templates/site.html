@@ -13,7 +13,7 @@
 <h2>Uptime by day</h2>
 <table>
   {% for date, value in days %}
-  <tr><td>{{ date }}</td><td>{{ value|percent }}</td></tr>
+  <tr><td>{{ date }}</td><td>{% if value is none %}no checks{% else %}{{ value|percent }}{% endif %}</td></tr>
   {% endfor %}
 </table>
 {% endif %}

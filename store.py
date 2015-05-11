@@ -126,10 +126,20 @@ def uptime(db, site, days):
     return percent(row[0], row[1])
 
 
-def uptime_by_day(db, site, days):
-    since = datetime.now() - timedelta(days=days - 1)
+def uptime_by_day(db, site, days, today=None):
+    today = today or datetime.now().date()
+    start = today - timedelta(days=days - 1)
     rows = db.execute("select date(at, 'localtime') as day, sum(ok) as ok, "
                       'count(*) as total from checks where site_id = ? '
-                      'and day >= ? group by day order by day desc',
-                      (site, since.strftime('%Y-%m-%d')))
-    return [(row['day'], percent(row['ok'], row['total'])) for row in rows]
+                      'and day >= ? group by day order by day',
+                      (site, str(start))).fetchall()
+    if not rows:
+        return []
+    values = dict((r['day'], percent(r['ok'], r['total'])) for r in rows)
+    result = []
+    day = str(today)
+    while day >= rows[0]['day']:
+        result.append((day, values.get(day)))
+        today -= timedelta(days=1)
+        day = str(today)
+    return result

@@ -4,6 +4,7 @@ import shutil
 import sqlite3
 import tempfile
 import time
+from datetime import date
 
 import mock
 from nose.tools import eq_
@@ -70,3 +71,17 @@ def test_percent():
     eq_(store.percent(0, 4), 0)
     eq_(store.percent(4, 4), 100)
     eq_(store.percent(99999, 100000), 99.99)
+
+
+def test_day_without_checks_has_no_percent():
+    db = store.connect(':memory:')
+    site = store.site_id(db, 'a', 'http://a/')
+    eq_(store.uptime_by_day(db, site, 30, date(2015, 5, 10)), [])
+    for at, ok in (('2015-05-06', 1), ('2015-05-06', 0), ('2015-05-08', 1)):
+        db.execute('insert into checks (site_id, at, ok) values (?, ?, ?)',
+                   (site, at + ' 12:00:00', ok))
+    eq_(store.uptime_by_day(db, site, 30, date(2015, 5, 10)),
+        [('2015-05-10', None), ('2015-05-09', None), ('2015-05-08', 100),
+         ('2015-05-07', None), ('2015-05-06', 50)])
+    eq_(store.uptime_by_day(db, site, 3, date(2015, 5, 10)),
+        [('2015-05-10', None), ('2015-05-09', None), ('2015-05-08', 100)])
