@@ -11,11 +11,22 @@ Needs Python 2.7.
     git clone <this repo> pingboard
     cd pingboard
     pip install -r requirements.txt
-    cp sites.yaml.sample sites.yaml
-    chmod 600 sites.yaml
+    cp config.yaml.sample config.yaml
+    chmod 600 config.yaml
 
-Edit `sites.yaml`. Put your sites there and your mail server. The file has a
-password, so it is not in git. Without the `mail` part no mail is sent.
+Edit `config.yaml` and put your mail server there. The file has a password, so
+it is not in git. Without the `mail` part no mail is sent.
+
+Sites are in the database. Write them in a yaml file and import it:
+
+    cp sites.yaml.sample sites.yaml
+    ./pingboard.py import sites.yaml
+
+You can import again after a change. A site that is not in the file any more is
+paused, the history stays.
+
+Old version had sites and mail in `sites.yaml`. Rename it to `config.yaml` and
+run `./pingboard.py import config.yaml` once.
 
 Try it:
 

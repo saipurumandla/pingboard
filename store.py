@@ -7,7 +7,8 @@ create table if not exists sites (
     id integer primary key,
     name text not null unique,
     url text not null,
-    alerted integer not null default 0
+    alerted integer not null default 0,
+    paused integer not null default 0
 );
 create table if not exists checks (
     id integer primary key,
@@ -19,7 +20,6 @@ create table if not exists checks (
     error text
 );
 '''
-
 
 TIME_FORMAT = '%Y-%m-%d %H:%M:%S'
 
@@ -34,23 +34,51 @@ def connect(path):
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
     columns = [row['name'] for row in db.execute('pragma table_info(sites)')]
-    if 'alerted' not in columns:
-        db.execute('alter table sites '
-                   'add column alerted integer not null default 0')
+    for name in ('alerted', 'paused'):
+        if name not in columns:
+            db.execute('alter table sites add column %s integer '
+                       'not null default 0' % name)
     return db
 
 
-def site_id(db, name, url):
-    row = db.execute('select id, url from sites where name = ?',
-                     (name,)).fetchone()
+def clean_site(name, url):
+    if not isinstance(name, basestring) or not name.strip():
+        raise ValueError('name is missing')
+    if not isinstance(url, basestring) or not url.strip():
+        raise ValueError('url is missing')
+    url = url.strip()
+    if not url.lower().startswith(('http://', 'https://')):
+        raise ValueError('url must start with http or https')
+    return ' '.join(name.split()), url
+
+
+def add_site(db, name, url):
     with db:
-        if row is None:
-            return db.execute('insert into sites (name, url) values (?, ?)',
-                              (name, url)).lastrowid
-        if row['url'] != url:
-            db.execute('update sites set url = ? where id = ?',
-                       (url, row['id']))
-    return row['id']
+        return db.execute('insert into sites (name, url) values (?, ?)',
+                          (name, url)).lastrowid
+
+
+def active_sites(db):
+    return db.execute('select * from sites where paused = 0 '
+                      'order by name').fetchall()
+
+
+def import_sites(db, sites):
+    names = [site['name'] for site in sites]
+    paused = []
+    with db:
+        for site in sites:
+            found = db.execute('update sites set url = ?, paused = 0 '
+                               'where name = ?', (site['url'], site['name']))
+            if not found.rowcount:
+                db.execute('insert into sites (name, url) values (?, ?)',
+                           (site['name'], site['url']))
+        for row in active_sites(db):
+            if row['name'] not in names:
+                db.execute('update sites set paused = 1 where id = ?',
+                           (row['id'],))
+                paused.append(row['name'])
+    return paused
 
 
 def save_check(db, site, result):

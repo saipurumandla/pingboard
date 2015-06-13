@@ -15,17 +15,22 @@ OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 
 
-def test_site_id_is_kept_when_url_changes():
+def test_import_updates_and_pauses():
     db = store.connect(':memory:')
-    first = store.site_id(db, u'café', 'http://a/')
-    eq_(store.site_id(db, u'café', 'http://b/'), first)
-    eq_(db.execute('select url from sites').fetchall()[0][0], 'http://b/')
+    first = store.add_site(db, u'café', 'http://a/')
+    store.add_site(db, 'old', 'http://old/')
+    paused = store.import_sites(db, [{'name': u'café', 'url': 'http://b/'},
+                                     {'name': 'new', 'url': 'http://n/'}])
+    eq_(paused, ['old'])
+    eq_([(s['name'], s['url']) for s in store.active_sites(db)],
+        [(u'café', 'http://b/'), ('new', 'http://n/')])
+    eq_(store.active_sites(db)[0]['id'], first)
 
 
 def test_fails_in_row():
     db = store.connect(':memory:')
-    site = store.site_id(db, 'a', 'http://a/')
-    other = store.site_id(db, 'b', 'http://b/')
+    site = store.add_site(db, 'a', 'http://a/')
+    other = store.add_site(db, 'b', 'http://b/')
     eq_(store.fails_in_row(db, site), 0)
     for result, expected in ((DOWN, 1), (DOWN, 2), (OK, 0), (DOWN, 1)):
         store.save_check(db, site, result)
@@ -35,7 +40,7 @@ def test_fails_in_row():
 
 def test_last_checks_newest_first():
     db = store.connect(':memory:')
-    site = store.site_id(db, 'a', 'http://a/')
+    site = store.add_site(db, 'a', 'http://a/')
     for result in (OK, OK, DOWN):
         store.save_check(db, site, result)
     (row, checks), = store.last_checks(db, 2)
@@ -75,7 +80,7 @@ def test_percent():
 
 def test_day_without_checks_has_no_percent():
     db = store.connect(':memory:')
-    site = store.site_id(db, 'a', 'http://a/')
+    site = store.add_site(db, 'a', 'http://a/')
     eq_(store.uptime_by_day(db, site, 30, date(2015, 5, 10)), [])
     for at, ok in (('2015-05-06', 1), ('2015-05-06', 0), ('2015-05-08', 1)):
         db.execute('insert into checks (site_id, at, ok) values (?, ?, ?)',

@@ -17,8 +17,8 @@ class TestAlerts(object):
 
     def setup(self):
         self.db = store.connect(':memory:')
-        self.conf = {'sites': [{'name': 'a', 'url': 'http://a/'}],
-                     'mail': {'from': 'x@example.com',
+        store.add_site(self.db, 'a', 'http://a/')
+        self.conf = {'mail': {'from': 'x@example.com',
                               'to': ['y@example.com']}}
 
     def run(self, *results):
@@ -72,21 +72,27 @@ class TestFiles(object):
         return path
 
     def test_load_config(self):
-        path = self.path('a.yaml', 'sites:\n- {name: a, url: "http://a/"}\n'
-                                   'mail: {from: x@b.c, to: y@b.c}\n')
-        conf = pingboard.load_config(path)
-        eq_(conf['sites'], [{'name': 'a', 'url': 'http://a/'}])
-        eq_(conf['mail']['to'], ['y@b.c'])
+        path = self.path('a.yaml', 'mail: {from: x@b.c, to: y@b.c}')
+        eq_(pingboard.load_config(path)['mail']['to'], ['y@b.c'])
+        eq_(pingboard.load_config(self.path('b.yaml', '')), {})
 
     def test_bad_config(self):
-        for text in ('', 'sites: [', 'sites: []', 'sites: [a]',
-                     'sites: [{name: a}]',
-                     'sites: [{name: a, url: "file:///etc/passwd"}]',
-                     'sites: [{name: a, url: "http://a"},'
-                     ' {name: a, url: "http://b"}]',
-                     'sites: [{name: a, url: "http://a"}]\nmail: {to: a}'):
+        for text in ('mail: [', 'mail: {to: a}', '- a',
+                     'mail: {from: a, to: b, user: c}'):
             path = self.path('a.yaml', text)
             assert_raises(pingboard.ConfigError, pingboard.load_config, path)
+
+    def test_load_sites(self):
+        path = self.path('a.yaml', 'sites: [{name: " a  b", url: "http://a/"}]')
+        eq_(pingboard.load_sites(path), [{'name': 'a b', 'url': 'http://a/'}])
+
+    def test_bad_sites(self):
+        for text in ('', 'sites: []', 'sites: [a]', 'sites: [{name: a}]',
+                     'sites: [{name: a, url: "file:///etc/passwd"}]',
+                     'sites: [{name: a, url: "http://a"},'
+                     ' {name: a, url: "http://b"}]'):
+            path = self.path('a.yaml', text)
+            assert_raises(pingboard.ConfigError, pingboard.load_sites, path)
 
     def test_missing_config(self):
         assert_raises(pingboard.ConfigError, pingboard.load_config,
