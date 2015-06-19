@@ -1,6 +1,7 @@
 import os
 
-from flask import Flask, abort, g, render_template, request
+from flask import (Flask, abort, g, redirect, render_template, request,
+                   url_for)
 
 import store
 
@@ -56,6 +57,21 @@ def site(site_id):
                            week=store.uptime(db, site_id, 7),
                            month=store.uptime(db, site_id, 30),
                            days=store.uptime_by_day(db, site_id, 30))
+
+
+@app.route('/add', methods=['GET', 'POST'])
+def add():
+    name = request.form.get('name', '')
+    url = request.form.get('url', '')
+    error = None
+    if request.method == 'POST':
+        try:
+            site_id = store.add_site(get_db(), *store.clean_site(name, url))
+            return redirect(url_for('site', site_id=site_id))
+        except ValueError as e:
+            error = e
+    return render_template('form.html', title='Add site', name=name, url=url,
+                           error=error)
 
 
 if __name__ == '__main__':

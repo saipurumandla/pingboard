@@ -49,13 +49,19 @@ def clean_site(name, url):
     url = url.strip()
     if not url.lower().startswith(('http://', 'https://')):
         raise ValueError('url must start with http or https')
-    return ' '.join(name.split()), url
+    name = ' '.join(name.split())
+    if len(name) > 100 or len(url) > 500:
+        raise ValueError('name or url is too long')
+    return name, url
 
 
 def add_site(db, name, url):
-    with db:
-        return db.execute('insert into sites (name, url) values (?, ?)',
-                          (name, url)).lastrowid
+    try:
+        with db:
+            return db.execute('insert into sites (name, url) values (?, ?)',
+                              (name, url)).lastrowid
+    except sqlite3.IntegrityError:
+        raise ValueError('name is already used')
 
 
 def active_sites(db):

@@ -14,6 +14,7 @@
   {% endfor %}
 </table>
 {% else %}
-<p>No sites yet. Add them with pingboard.py import.</p>
+<p>No sites yet.</p>
 {% endif %}
+<p><a href="{{ url_for('add') }}">Add a site</a></p>
 {% endblock %}

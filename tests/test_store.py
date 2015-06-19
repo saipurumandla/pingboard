@@ -7,12 +7,26 @@ import time
 from datetime import date
 
 import mock
-from nose.tools import eq_
+from nose.tools import eq_, assert_raises
 
 import store
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
+
+
+def test_same_name_is_refused():
+    db = store.connect(':memory:')
+    store.add_site(db, 'a', 'http://a/')
+    assert_raises(ValueError, store.add_site, db, 'a', 'http://b/')
+
+
+def test_clean_site():
+    eq_(store.clean_site(' a\n b ', ' HTTP://a/ '), ('a b', 'HTTP://a/'))
+    for name, url in (('', 'http://a/'), ('a', ''), ('a', 'a.com'),
+                      ('a', 'javascript:alert(1)'), (None, None),
+                      ('a' * 101, 'http://a/')):
+        assert_raises(ValueError, store.clean_site, name, url)
 
 
 def test_import_updates_and_pauses():
