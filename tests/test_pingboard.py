@@ -55,6 +55,12 @@ class TestAlerts(object):
         del self.conf['mail']
         eq_(self.run(DOWN, DOWN), [])
 
+    def test_paused_site_is_not_checked(self):
+        store.set_paused(self.db, 1, True)
+        with mock.patch('pingboard.check') as check:
+            pingboard.run(self.db, self.conf)
+        eq_(check.called, False)
+
 
 class TestFiles(object):
 

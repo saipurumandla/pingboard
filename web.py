@@ -40,12 +40,17 @@ def index():
     return render_template('index.html', sites=store.current_status(get_db()))
 
 
+def get_site(site_id):
+    row = store.get_site(get_db(), site_id)
+    if row is None:
+        abort(404)
+    return row
+
+
 @app.route('/site/<int:site_id>')
 def site(site_id):
     db = get_db()
-    row = store.get_site(db, site_id)
-    if row is None:
-        abort(404)
+    row = get_site(site_id)
     before = request.args.get('before', type=int)
     checks = store.history(db, site_id, before, PAGE_SIZE + 1)
     older = None
@@ -72,6 +77,29 @@ def add():
             error = e
     return render_template('form.html', title='Add site', name=name, url=url,
                            error=error)
+
+
+@app.route('/site/<int:site_id>/edit', methods=['GET', 'POST'])
+def edit(site_id):
+    row = get_site(site_id)
+    name = request.form.get('name', row['name'])
+    url = request.form.get('url', row['url'])
+    error = None
+    if request.method == 'POST':
+        try:
+            store.edit_site(get_db(), site_id, *store.clean_site(name, url))
+            return redirect(url_for('site', site_id=site_id))
+        except ValueError as e:
+            error = e
+    return render_template('form.html', title='Edit site', name=name, url=url,
+                           error=error)
+
+
+@app.route('/site/<int:site_id>/pause', methods=['POST'])
+def pause(site_id):
+    get_site(site_id)
+    store.set_paused(get_db(), site_id, request.form.get('paused') == '1')
+    return redirect(url_for('site', site_id=site_id))
 
 
 if __name__ == '__main__':

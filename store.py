@@ -64,6 +64,20 @@ def add_site(db, name, url):
         raise ValueError('name is already used')
 
 
+def edit_site(db, site, name, url):
+    try:
+        with db:
+            db.execute('update sites set name = ?, url = ? where id = ?',
+                       (name, url, site))
+    except sqlite3.IntegrityError:
+        raise ValueError('name is already used')
+
+
+def set_paused(db, site, value):
+    with db:
+        db.execute('update sites set paused = ? where id = ?', (value, site))
+
+
 def active_sites(db):
     return db.execute('select * from sites where paused = 0 '
                       'order by name').fetchall()
@@ -125,7 +139,7 @@ def last_checks(db, count):
 
 def current_status(db):
     return db.execute(
-        'select sites.id, sites.name, sites.url, checks.at, checks.ok, '
+        'select sites.id, sites.name, sites.paused, checks.at, checks.ok, '
         'checks.ms, checks.error from sites left join checks on checks.id = '
         '(select max(id) from checks where site_id = sites.id) '
         'order by sites.name').fetchall()

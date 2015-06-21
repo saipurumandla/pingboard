@@ -3,6 +3,14 @@
 {% block content %}
 <h1>{{ site.name }}</h1>
 <p><a href="{{ site.url }}">{{ site.url }}</a></p>
+<p><a href="{{ url_for('edit', site_id=site.id) }}">Edit</a></p>
+<form method="post" action="{{ url_for('pause', site_id=site.id) }}">
+  {% if site.paused %}
+  <p>This site is paused. <button type="submit" name="paused" value="0">Start again</button></p>
+  {% else %}
+  <p><button type="submit" name="paused" value="1">Pause</button></p>
+  {% endif %}
+</form>
 <h2>Uptime</h2>
 <table>
   <tr><th>Last 24 hours</th><td>{{ day|percent }}</td></tr>

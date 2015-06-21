@@ -7,7 +7,7 @@
   {% for site in sites %}
   <tr>
     <td><a href="{{ url_for('site', site_id=site.id) }}">{{ site.name }}</a></td>
-    <td>{% if site.ok is none %}no checks yet{% elif site.ok %}up{% else %}DOWN, {{ site.error }}{% endif %}</td>
+    <td>{% if site.paused %}paused{% elif site.ok is none %}no checks yet{% elif site.ok %}up{% else %}DOWN, {{ site.error }}{% endif %}</td>
     <td>{% if site.ms is not none %}{{ site.ms }} ms{% endif %}</td>
     <td>{% if site.at %}{{ site.at|local }}{% endif %}</td>
   </tr>
