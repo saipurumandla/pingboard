@@ -1,9 +1,14 @@
+#!/usr/bin/env python
+import logging
 import os
+import sys
 
 from flask import (Flask, abort, g, redirect, render_template, request,
                    url_for)
 
+import auth
 import store
+from pingboard import ConfigError, load_config
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_SIZE = 100
@@ -11,6 +16,9 @@ PAGE_SIZE = 100
 app = Flask(__name__)
 app.config['DB'] = os.environ.get('PINGBOARD_DB',
                                   os.path.join(HERE, 'pingboard.db'))
+
+app.config['CONFIG'] = os.environ.get('PINGBOARD_CONFIG',
+                                      os.path.join(HERE, 'config.yaml'))
 
 
 def get_db():
@@ -102,5 +110,32 @@ def pause(site_id):
     return redirect(url_for('site', site_id=site_id))
 
 
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    error = None
+    if request.method == 'POST':
+        if auth.login(request.form.get('password', '')):
+            return redirect(url_for('index'))
+        app.logger.warning('wrong password from %s', request.remote_addr)
+        error = 'wrong password'
+    return render_template('login.html', error=error)
+
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    auth.logout()
+    return redirect(url_for('login'))
+
+
+def start():
+    # without a handler flask hides errors when debug is off
+    app.logger.addHandler(logging.StreamHandler())
+    try:
+        auth.setup(app, load_config(app.config['CONFIG']))
+    except ConfigError as e:
+        sys.exit('pingboard: %s' % e)
+
+
 if __name__ == '__main__':
+    start()
     app.run()

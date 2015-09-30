@@ -40,6 +40,14 @@ Check every 5 minutes:
 
 If the last run is not finished, the new one stops and does nothing.
 
+## Web page
+
+    ./web.py
+
+Opens on http://127.0.0.1:5000/ and shows status, history and uptime. You can
+add, edit and pause sites there. It needs `admin_password` and `secret_key` in
+`config.yaml`, see the sample.
+
 ## How it works
 
 - A site is ok when it answers with status 200 in 10 seconds. Redirects are

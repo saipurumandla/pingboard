@@ -1,3 +1,9 @@
+# for the web pages, 8 or more characters
+admin_password: ""
+
+# make one: python -c "import os; print os.urandom(24).encode('hex')"
+secret_key: ""
+
 # remove this part if you dont want mail
 mail:
   host: smtp.example.com
