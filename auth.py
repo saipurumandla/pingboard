@@ -1,4 +1,6 @@
-from flask import current_app, redirect, request, session, url_for
+import os
+
+from flask import abort, current_app, redirect, request, session, url_for
 from werkzeug.security import safe_str_cmp
 
 from pingboard import ConfigError
@@ -16,11 +18,26 @@ def setup(app, conf):
     app.secret_key = secret
     app.config['ADMIN_PASSWORD'] = password
     app.before_request(need_login)
+    app.before_request(check_csrf)
+    app.jinja_env.globals['csrf_token'] = csrf_token
 
 
 def need_login():
     if not session.get('admin') and request.endpoint not in OPEN_PAGES:
         return redirect(url_for('login'))
+
+
+def csrf_token():
+    if 'csrf' not in session:
+        session['csrf'] = os.urandom(16).encode('hex')
+    return session['csrf']
+
+
+def check_csrf():
+    if request.method == 'POST':
+        if not safe_str_cmp(request.form.get('csrf', ''), csrf_token()):
+            abort(400, 'This form is too old. Go back, reload the page and '
+                       'try again.')
 
 
 def login(password):
