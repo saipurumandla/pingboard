@@ -45,8 +45,10 @@ If the last run is not finished, the new one stops and does nothing.
     ./web.py
 
 Opens on http://127.0.0.1:5000/ and shows status, history and uptime. You can
-add, edit and pause sites there. It needs `admin_password` and `secret_key` in
-`config.yaml`, see the sample.
+add, edit and pause sites there. It needs two lines in `config.yaml`:
+
+- `admin_password_hash`, run `python auth.py` to make it. Only the hash is saved.
+- `secret_key`, any long random text. Change it to log out everybody.
 
 ## How it works
 

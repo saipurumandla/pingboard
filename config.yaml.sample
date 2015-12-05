@@ -1,5 +1,5 @@
-# for the web pages, 8 or more characters
-admin_password: ""
+# for the web pages, make it with: python auth.py
+admin_password_hash: ""
 
 # make one: python -c "import os; print os.urandom(24).encode('hex')"
 secret_key: ""
