@@ -8,7 +8,7 @@ from werkzeug.security import (check_password_hash, generate_password_hash,
 
 from pingboard import ConfigError
 
-OPEN_PAGES = ('login', 'static')
+OPEN_PAGES = ('login', 'static', 'status')
 HASH_METHOD = 'pbkdf2:sha256:50000'
 
 

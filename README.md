@@ -50,6 +50,9 @@ add, edit and pause sites there. It needs two lines in `config.yaml`:
 - `admin_password_hash`, run `python auth.py` to make it. Only the hash is saved.
 - `secret_key`, any long random text. Change it to log out everybody.
 
+`/status` needs no login. It shows only name and state of the sites you marked
+as public, never the url or the error.
+
 ## How it works
 
 - A site is ok when it answers with status 200 in 10 seconds. Redirects are

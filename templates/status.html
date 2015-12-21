@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Status</title>
+</head>
+<body>
+  <h1>Status</h1>
+  {% if 'down' in states %}
+  <p><strong>Some sites are down</strong></p>
+  {% elif 'unknown' in states %}
+  <p><strong>Some states are not known</strong></p>
+  {% elif 'up' in states %}
+  <p><strong>All sites are up</strong></p>
+  {% else %}
+  <p><strong>Nothing is checked right now</strong></p>
+  {% endif %}
+  <table>
+    {% for name, state in sites %}
+    <tr><td>{{ name }}</td><td>{{ state }}</td></tr>
+    {% endfor %}
+  </table>
+  <p>{{ now }}</p>
+</body>
+</html>

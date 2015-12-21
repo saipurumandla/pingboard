@@ -4,7 +4,7 @@ import shutil
 import sqlite3
 import tempfile
 import time
-from datetime import date
+from datetime import date, datetime
 
 import mock
 from nose.tools import eq_, assert_raises
@@ -104,3 +104,13 @@ def test_day_without_checks_has_no_percent():
          ('2015-05-07', None), ('2015-05-06', 50)])
     eq_(store.uptime_by_day(db, site, 3, date(2015, 5, 10)),
         [('2015-05-10', None), ('2015-05-09', None), ('2015-05-08', 100)])
+
+
+def test_state():
+    now = datetime(2015, 12, 20, 12, 0)
+    site = {'paused': 0, 'at': '2015-12-20 11:55:00', 'ok': 1}
+    eq_(store.state(site, now), 'up')
+    eq_(store.state(dict(site, ok=0), now), 'down')
+    eq_(store.state(dict(site, at=None), now), 'unknown')
+    eq_(store.state(dict(site, at='2015-12-20 10:00:00'), now), 'unknown')
+    eq_(store.state(dict(site, paused=1), now), 'paused')

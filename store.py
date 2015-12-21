@@ -8,7 +8,8 @@ create table if not exists sites (
     name text not null unique,
     url text not null,
     alerted integer not null default 0,
-    paused integer not null default 0
+    paused integer not null default 0,
+    public integer not null default 0
 );
 create table if not exists checks (
     id integer primary key,
@@ -22,6 +23,7 @@ create table if not exists checks (
 '''
 
 TIME_FORMAT = '%Y-%m-%d %H:%M:%S'
+OLD_AFTER = timedelta(hours=1)
 
 
 def to_local(at):
@@ -34,7 +36,7 @@ def connect(path):
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
     columns = [row['name'] for row in db.execute('pragma table_info(sites)')]
-    for name in ('alerted', 'paused'):
+    for name in ('alerted', 'paused', 'public'):
         if name not in columns:
             db.execute('alter table sites add column %s integer '
                        'not null default 0' % name)
@@ -55,20 +57,21 @@ def clean_site(name, url):
     return name, url
 
 
-def add_site(db, name, url):
+def add_site(db, name, url, public=False):
     try:
         with db:
-            return db.execute('insert into sites (name, url) values (?, ?)',
-                              (name, url)).lastrowid
+            return db.execute('insert into sites (name, url, public) '
+                              'values (?, ?, ?)',
+                              (name, url, public)).lastrowid
     except sqlite3.IntegrityError:
         raise ValueError('name is already used')
 
 
-def edit_site(db, site, name, url):
+def edit_site(db, site, name, url, public):
     try:
         with db:
-            db.execute('update sites set name = ?, url = ? where id = ?',
-                       (name, url, site))
+            db.execute('update sites set name = ?, url = ?, public = ? '
+                       'where id = ?', (name, url, public, site))
     except sqlite3.IntegrityError:
         raise ValueError('name is already used')
 
@@ -139,10 +142,22 @@ def last_checks(db, count):
 
 def current_status(db):
     return db.execute(
-        'select sites.id, sites.name, sites.paused, checks.at, checks.ok, '
-        'checks.ms, checks.error from sites left join checks on checks.id = '
+        'select sites.id, sites.name, sites.paused, sites.public, '
+        'checks.at, checks.ok, checks.ms, checks.error from sites left join checks on checks.id = '
         '(select max(id) from checks where site_id = sites.id) '
         'order by sites.name').fetchall()
+
+
+def state(site, now=None):
+    if site['paused']:
+        return 'paused'
+    if site['at'] is None:
+        return 'unknown'
+    now = now or datetime.utcnow()
+    # cron can be dead, old result says nothing about now
+    if now - datetime.strptime(site['at'], TIME_FORMAT) > OLD_AFTER:
+        return 'unknown'
+    return 'up' if site['ok'] else 'down'
 
 
 def get_site(db, site):

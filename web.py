@@ -2,6 +2,7 @@
 import logging
 import os
 import sys
+import time
 
 from flask import (Flask, abort, g, redirect, render_template, request,
                    url_for)
@@ -43,9 +44,21 @@ def show_percent(value):
     return '-' if value is None else '%.2f%%' % value
 
 
+app.jinja_env.filters['state'] = store.state
+
+
 @app.route('/')
 def index():
     return render_template('index.html', sites=store.current_status(get_db()))
+
+
+@app.route('/status')
+def status():
+    sites = [(site['name'], store.state(site))
+             for site in store.current_status(get_db()) if site['public']]
+    return render_template('status.html', sites=sites,
+                           states=[state for name, state in sites],
+                           now=time.strftime('%Y-%m-%d %H:%M %Z'))
 
 
 def get_site(site_id):
@@ -74,33 +87,31 @@ def site(site_id):
 
 @app.route('/add', methods=['GET', 'POST'])
 def add():
-    name = request.form.get('name', '')
-    url = request.form.get('url', '')
-    error = None
-    if request.method == 'POST':
-        try:
-            site_id = store.add_site(get_db(), *store.clean_site(name, url))
-            return redirect(url_for('site', site_id=site_id))
-        except ValueError as e:
-            error = e
-    return render_template('form.html', title='Add site', name=name, url=url,
-                           error=error)
+    site = {'name': '', 'url': '', 'public': False}
+    return save_form('Add site', site, store.add_site)
 
 
 @app.route('/site/<int:site_id>/edit', methods=['GET', 'POST'])
 def edit(site_id):
-    row = get_site(site_id)
-    name = request.form.get('name', row['name'])
-    url = request.form.get('url', row['url'])
+    def save(db, *values):
+        store.edit_site(db, site_id, *values)
+        return site_id
+    return save_form('Edit site', get_site(site_id), save)
+
+
+def save_form(title, site, save):
     error = None
     if request.method == 'POST':
+        site = {'name': request.form.get('name', ''),
+                'url': request.form.get('url', ''),
+                'public': 'public' in request.form}
         try:
-            store.edit_site(get_db(), site_id, *store.clean_site(name, url))
+            name, url = store.clean_site(site['name'], site['url'])
+            site_id = save(get_db(), name, url, site['public'])
             return redirect(url_for('site', site_id=site_id))
         except ValueError as e:
             error = e
-    return render_template('form.html', title='Edit site', name=name, url=url,
-                           error=error)
+    return render_template('form.html', title=title, site=site, error=error)
 
 
 @app.route('/site/<int:site_id>/pause', methods=['POST'])
