@@ -50,6 +50,11 @@ add, edit and pause sites there. It needs two lines in `config.yaml`:
 - `admin_password_hash`, run `python auth.py` to make it. Only the hash is saved.
 - `secret_key`, any long random text. Change it to log out everybody.
 
+For real use run it with gunicorn and put nginx in front, there is a config in
+`docs/nginx.conf`:
+
+    gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
+
 `/status` needs no login. It shows only name and state of the sites you marked
 as public, never the url or the error.
 
