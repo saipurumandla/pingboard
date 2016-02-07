@@ -55,6 +55,8 @@ For real use run it with gunicorn and put nginx in front, there is a config in
 
     gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
 
+`docs/install.md` has all steps for a small server.
+
 `/status` needs no login. It shows only name and state of the sites you marked
 as public, never the url or the error.
 

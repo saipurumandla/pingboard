@@ -1,0 +1,12 @@
+[Unit]
+Description=pingboard web pages
+After=network.target
+
+[Service]
+User=pingboard
+WorkingDirectory=/opt/pingboard
+ExecStart=/opt/pingboard/env/bin/gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
