@@ -2,13 +2,13 @@
 {% block title %}{{ title }} - pingboard{% endblock %}
 {% block content %}
 <h1>{{ title }}</h1>
-{% if error %}<p><strong>{{ error }}</strong></p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
 <form method="post">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   <p><label for="name">Name</label><br>
-  <input id="name" name="name" maxlength="100" required value="{{ site.name }}"></p>
+  <input id="name" type="text" name="name" maxlength="100" required value="{{ site.name }}"></p>
   <p><label for="url">Url</label><br>
-  <input id="url" name="url" type="url" maxlength="500" size="50" required value="{{ site.url }}" placeholder="http://"></p>
+  <input id="url" name="url" type="url" maxlength="500" required value="{{ site.url }}" placeholder="http://"></p>
   <p><label><input type="checkbox" name="public" value="1"{% if site.public %} checked{% endif %}>
   Show name and state on the public status page</label></p>
   <p><button type="submit">Save</button></p>

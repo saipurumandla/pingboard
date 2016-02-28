@@ -2,7 +2,7 @@
 {% block title %}{{ site.name }} - pingboard{% endblock %}
 {% block content %}
 <h1>{{ site.name }}</h1>
-<p><a href="{{ site.url }}">{{ site.url }}</a></p>
+<p class="url"><a href="{{ site.url }}">{{ site.url }}</a></p>
 <p><a href="{{ url_for('edit', site_id=site.id) }}">Edit</a></p>
 <form method="post" action="{{ url_for('pause', site_id=site.id) }}">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
@@ -14,27 +14,27 @@
 </form>
 <h2>Uptime</h2>
 <table>
-  <tr><th>Last 24 hours</th><td>{{ day|percent }}</td></tr>
-  <tr><th>Last 7 days</th><td>{{ week|percent }}</td></tr>
-  <tr><th>Last 30 days</th><td>{{ month|percent }}</td></tr>
+  <tr><th>Last 24 hours</th><td class="num">{{ day|percent }}</td></tr>
+  <tr><th>Last 7 days</th><td class="num">{{ week|percent }}</td></tr>
+  <tr><th>Last 30 days</th><td class="num">{{ month|percent }}</td></tr>
 </table>
 {% if days %}
 <h2>Uptime by day</h2>
 <table>
   {% for date, value in days %}
-  <tr><td>{{ date }}</td><td>{% if value is none %}no checks{% else %}{{ value|percent }}{% endif %}</td></tr>
+  <tr><td>{{ date }}</td><td class="num">{% if value is none %}<span class="unknown">no checks</span>{% else %}{{ value|percent }}{% endif %}</td></tr>
   {% endfor %}
 </table>
 {% endif %}
 <h2>History</h2>
 {% if checks %}
 <table>
-  <tr><th>Checked</th><th>Status</th><th>Time</th></tr>
+  <tr><th>Checked</th><th>Status</th><th class="num">Time</th></tr>
   {% for check in checks %}
   <tr>
     <td>{{ check.at|local }}</td>
-    <td>{% if check.ok %}up{% else %}DOWN, {{ check.error }}{% endif %}</td>
-    <td>{% if check.ms is not none %}{{ check.ms }} ms{% endif %}</td>
+    <td class="{{ 'up' if check.ok else 'down' }}">{% if check.ok %}up{% else %}down, {{ check.error }}{% endif %}</td>
+    <td class="num">{% if check.ms is not none %}{{ check.ms }} ms{% endif %}</td>
   </tr>
   {% endfor %}
 </table>

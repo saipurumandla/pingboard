@@ -4,23 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Status</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <h1>Status</h1>
-  {% if 'down' in states %}
-  <p><strong>Some sites are down</strong></p>
-  {% elif 'unknown' in states %}
-  <p><strong>Some states are not known</strong></p>
-  {% elif 'up' in states %}
-  <p><strong>All sites are up</strong></p>
-  {% else %}
-  <p><strong>Nothing is checked right now</strong></p>
-  {% endif %}
-  <table>
-    {% for name, state in sites %}
-    <tr><td>{{ name }}</td><td>{{ state }}</td></tr>
-    {% endfor %}
-  </table>
-  <p>{{ now }}</p>
+  <div class="page">
+    <h1>Status</h1>
+    {% if 'down' in states %}
+    <p class="banner banner-down">Some sites are down</p>
+    {% elif 'unknown' in states %}
+    <p class="banner banner-unknown">Some states are not known</p>
+    {% elif 'up' in states %}
+    <p class="banner banner-up">All sites are up</p>
+    {% else %}
+    <p class="banner banner-unknown">Nothing is checked right now</p>
+    {% endif %}
+    <table>
+      {% for name, state in sites %}
+      <tr><td>{{ name }}</td><td class="num {{ state }}">{{ state }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="note">{{ now }}</p>
+  </div>
 </body>
 </html>
