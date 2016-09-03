@@ -4,13 +4,13 @@
 {% if sites %}
 <table>
   <tr><th>Site</th><th>Status</th><th class="num">Time</th><th class="num wide">Last check</th></tr>
-  {% for site in sites %}
+  {% for site, last in sites %}
   <tr>
     <td><a href="{{ url_for('site', site_id=site.id) }}">{{ site.name }}</a></td>
-    {% set state = site|state %}
-    <td class="{{ state }}">{{ state }}{% if state == 'down' %}, {{ site.error }}{% endif %}</td>
-    <td class="num">{% if site.ms is not none %}{{ site.ms }} ms{% endif %}</td>
-    <td class="num wide">{% if site.at %}{{ site.at|local }}{% endif %}</td>
+    {% set state = site.state(last) %}
+    <td class="{{ state }}">{{ state }}{% if state == 'down' %}, {{ last.error }}{% endif %}</td>
+    <td class="num">{% if last and last.ms is not none %}{{ last.ms }} ms{% endif %}</td>
+    <td class="num wide">{% if last %}{{ last.at|local }}{% endif %}</td>
   </tr>
   {% endfor %}
 </table>

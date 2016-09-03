@@ -8,16 +8,18 @@ from nose.tools import eq_, assert_raises
 
 import pingboard
 import store
+from models import Check, Site
+from tests.base import DbTest
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 
 
-class TestAlerts(object):
+class TestAlerts(DbTest):
 
     def setup(self):
-        self.db = store.connect(':memory:')
-        store.add_site(self.db, 'a', 'http://a/')
+        super(TestAlerts, self).setup()
+        store.save_site(Site(name='a', url='http://a/'))
         self.conf = {'mail': {'from': 'x@example.com',
                               'to': ['y@example.com']}}
 
@@ -28,7 +30,7 @@ class TestAlerts(object):
                 alerts.site_down.side_effect = lambda *a: sent.append('down')
                 alerts.site_up.side_effect = lambda *a: sent.append('up')
                 for _ in results:
-                    pingboard.run(self.db, self.conf)
+                    pingboard.run(self.conf)
         return sent
 
     def test_one_failure_is_silent(self):
@@ -45,10 +47,9 @@ class TestAlerts(object):
         with mock.patch('pingboard.check', return_value=DOWN):
             with mock.patch('pingboard.alerts.site_down',
                             side_effect=socket.error('refused')):
-                pingboard.run(self.db, self.conf)
-                pingboard.run(self.db, self.conf)
-        count, = self.db.execute('select count(*) from checks').fetchone()
-        eq_(count, 2)
+                pingboard.run(self.conf)
+                pingboard.run(self.conf)
+        eq_(Check.query.count(), 2)
         eq_(self.run(DOWN), ['down'])
 
     def test_no_mail_config(self):
@@ -56,9 +57,9 @@ class TestAlerts(object):
         eq_(self.run(DOWN, DOWN), [])
 
     def test_paused_site_is_not_checked(self):
-        store.set_paused(self.db, 1, True)
+        Site.query.first().paused = True
         with mock.patch('pingboard.check') as check:
-            pingboard.run(self.db, self.conf)
+            pingboard.run(self.conf)
         eq_(check.called, False)
 
 

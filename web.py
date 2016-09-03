@@ -4,34 +4,23 @@ import os
 import sys
 import time
 
-from flask import (Flask, abort, g, redirect, render_template, request,
-                   url_for)
+from flask import Flask, redirect, render_template, request, url_for
 
 import auth
 import store
-from pingboard import ConfigError, load_config
+from config import ConfigError, load_config
+from models import Site, db
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_SIZE = 100
 
 app = Flask(__name__)
-app.config['DB'] = os.environ.get('PINGBOARD_DB',
-                                  os.path.join(HERE, 'pingboard.db'))
-
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.environ.get(
+    'PINGBOARD_DB', os.path.join(HERE, 'pingboard.db'))
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['CONFIG'] = os.environ.get('PINGBOARD_CONFIG',
                                       os.path.join(HERE, 'config.yaml'))
-
-
-def get_db():
-    if not hasattr(g, 'db'):
-        g.db = store.connect(app.config['DB'])
-    return g.db
-
-
-@app.teardown_appcontext
-def close_db(error):
-    if hasattr(g, 'db'):
-        g.db.close()
+db.init_app(app)
 
 
 @app.template_filter('local')
@@ -44,80 +33,68 @@ def show_percent(value):
     return '-' if value is None else '%.2f%%' % value
 
 
-app.jinja_env.filters['state'] = store.state
-
-
 @app.route('/')
 def index():
-    return render_template('index.html', sites=store.current_status(get_db()))
+    return render_template('index.html', sites=store.current_status())
 
 
 @app.route('/status')
 def status():
-    sites = [(site['name'], store.state(site))
-             for site in store.current_status(get_db()) if site['public']]
+    sites = [(site.name, site.state(last))
+             for site, last in store.current_status() if site.public]
     return render_template('status.html', sites=sites,
                            states=[state for name, state in sites],
                            now=time.strftime('%Y-%m-%d %H:%M %Z'))
 
 
-def get_site(site_id):
-    row = store.get_site(get_db(), site_id)
-    if row is None:
-        abort(404)
-    return row
-
-
 @app.route('/site/<int:site_id>')
 def site(site_id):
-    db = get_db()
-    row = get_site(site_id)
+    row = Site.query.get_or_404(site_id)
     before = request.args.get('before', type=int)
-    checks = store.history(db, site_id, before, PAGE_SIZE + 1)
+    checks = store.history(site_id, before, PAGE_SIZE + 1)
     older = None
     if len(checks) > PAGE_SIZE:
         checks = checks[:PAGE_SIZE]
-        older = checks[-1]['id']
+        older = checks[-1].id
     return render_template('site.html', site=row, checks=checks, older=older,
-                           day=store.uptime(db, site_id, 1),
-                           week=store.uptime(db, site_id, 7),
-                           month=store.uptime(db, site_id, 30),
-                           days=store.uptime_by_day(db, site_id, 30))
+                           day=store.uptime(site_id, 1),
+                           week=store.uptime(site_id, 7),
+                           month=store.uptime(site_id, 30),
+                           days=store.uptime_by_day(site_id, 30))
 
 
 @app.route('/add', methods=['GET', 'POST'])
 def add():
-    site = {'name': '', 'url': '', 'public': False}
-    return save_form('Add site', site, store.add_site)
+    return save_form('Add site', Site(name='', url=''))
 
 
 @app.route('/site/<int:site_id>/edit', methods=['GET', 'POST'])
 def edit(site_id):
-    def save(db, *values):
-        store.edit_site(db, site_id, *values)
-        return site_id
-    return save_form('Edit site', get_site(site_id), save)
+    return save_form('Edit site', Site.query.get_or_404(site_id))
 
 
-def save_form(title, site, save):
+def save_form(title, row):
     error = None
+    form = {'name': row.name, 'url': row.url, 'public': row.public}
     if request.method == 'POST':
-        site = {'name': request.form.get('name', ''),
+        form = {'name': request.form.get('name', ''),
                 'url': request.form.get('url', ''),
                 'public': 'public' in request.form}
         try:
-            name, url = store.clean_site(site['name'], site['url'])
-            site_id = save(get_db(), name, url, site['public'])
-            return redirect(url_for('site', site_id=site_id))
+            row.name, row.url = store.clean_site(form['name'], form['url'])
+            row.public = form['public']
+            store.save_site(row)
+            return redirect(url_for('site', site_id=row.id))
         except ValueError as e:
             error = e
-    return render_template('form.html', title=title, site=site, error=error)
+    return render_template('form.html', title=title, site=form, error=error)
 
 
 @app.route('/site/<int:site_id>/pause', methods=['POST'])
 def pause(site_id):
-    get_site(site_id)
-    store.set_paused(get_db(), site_id, request.form.get('paused') == '1')
+    row = Site.query.get_or_404(site_id)
+    row.paused = request.form.get('paused') == '1'
+    db.session.commit()
     return redirect(url_for('site', site_id=site_id))
 
 
@@ -145,6 +122,8 @@ def start():
         auth.setup(app, load_config(app.config['CONFIG']))
     except ConfigError as e:
         sys.exit('pingboard: %s' % e)
+    with app.app_context():
+        db.create_all()
 
 
 if __name__ == '__main__':

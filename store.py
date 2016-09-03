@@ -1,46 +1,14 @@
 import calendar
-import sqlite3
 from datetime import datetime, timedelta
 
-SCHEMA = '''
-create table if not exists sites (
-    id integer primary key,
-    name text not null unique,
-    url text not null,
-    alerted integer not null default 0,
-    paused integer not null default 0,
-    public integer not null default 0
-);
-create table if not exists checks (
-    id integer primary key,
-    site_id integer not null references sites(id),
-    at text not null,
-    ok integer not null,
-    status_code integer,
-    ms integer,
-    error text
-);
-'''
+from sqlalchemy import Integer, cast, func
+from sqlalchemy.exc import IntegrityError
 
-TIME_FORMAT = '%Y-%m-%d %H:%M:%S'
-OLD_AFTER = timedelta(hours=1)
+from models import Check, Site, db, utc_now
 
 
 def to_local(at):
-    utc = datetime.strptime(at, TIME_FORMAT)
-    return datetime.fromtimestamp(calendar.timegm(utc.timetuple()))
-
-
-def connect(path):
-    db = sqlite3.connect(path)
-    db.row_factory = sqlite3.Row
-    db.executescript(SCHEMA)
-    columns = [row['name'] for row in db.execute('pragma table_info(sites)')]
-    for name in ('alerted', 'paused', 'public'):
-        if name not in columns:
-            db.execute('alter table sites add column %s integer '
-                       'not null default 0' % name)
-    return db
+    return datetime.fromtimestamp(calendar.timegm(at.timetuple()))
 
 
 def clean_site(name, url):
@@ -57,121 +25,71 @@ def clean_site(name, url):
     return name, url
 
 
-def add_site(db, name, url, public=False):
+def save_site(site):
+    db.session.add(site)
     try:
-        with db:
-            return db.execute('insert into sites (name, url, public) '
-                              'values (?, ?, ?)',
-                              (name, url, public)).lastrowid
-    except sqlite3.IntegrityError:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
         raise ValueError('name is already used')
 
 
-def edit_site(db, site, name, url, public):
-    try:
-        with db:
-            db.execute('update sites set name = ?, url = ?, public = ? '
-                       'where id = ?', (name, url, public, site))
-    except sqlite3.IntegrityError:
-        raise ValueError('name is already used')
+def active_sites():
+    return Site.query.filter_by(paused=False).order_by(Site.name).all()
 
 
-def set_paused(db, site, value):
-    with db:
-        db.execute('update sites set paused = ? where id = ?', (value, site))
-
-
-def active_sites(db):
-    return db.execute('select * from sites where paused = 0 '
-                      'order by name').fetchall()
-
-
-def import_sites(db, sites):
+def import_sites(sites):
     names = [site['name'] for site in sites]
-    paused = []
-    with db:
-        for site in sites:
-            found = db.execute('update sites set url = ?, paused = 0 '
-                               'where name = ?', (site['url'], site['name']))
-            if not found.rowcount:
-                db.execute('insert into sites (name, url) values (?, ?)',
-                           (site['name'], site['url']))
-        for row in active_sites(db):
-            if row['name'] not in names:
-                db.execute('update sites set paused = 1 where id = ?',
-                           (row['id'],))
-                paused.append(row['name'])
-    return paused
+    for values in sites:
+        site = Site.query.filter_by(name=values['name']).first()
+        if site is None:
+            site = Site(name=values['name'])
+            db.session.add(site)
+        site.url = values['url']
+        site.paused = False
+    paused = [site for site in active_sites() if site.name not in names]
+    for site in paused:
+        site.paused = True
+    db.session.commit()
+    return [site.name for site in paused]
 
 
-def save_check(db, site, result):
-    # always utc
-    at = datetime.utcnow().strftime(TIME_FORMAT)
-    with db:
-        db.execute('insert into checks (site_id, at, ok, status_code, ms, '
-                   'error) values (?, ?, ?, ?, ?, ?)',
-                   (site, at, result['ok'], result['status_code'],
-                    result['ms'], result['error']))
-    return at
+def save_check(site, result):
+    last = Check(site_id=site.id, **result)
+    db.session.add(last)
+    db.session.commit()
+    return last
 
 
-def fails_in_row(db, site):
-    row = db.execute('select count(*) from checks where site_id = ? and id > '
-                     '(select coalesce(max(id), 0) from checks '
-                     'where site_id = ? and ok = 1)', (site, site)).fetchone()
-    return row[0]
+def fails_in_row(site_id):
+    last_ok = db.session.query(func.max(Check.id)).filter_by(
+        site_id=site_id, ok=True).scalar()
+    return Check.query.filter(Check.site_id == site_id,
+                              Check.id > (last_ok or 0)).count()
 
 
-def is_alerted(db, site):
-    row = db.execute('select alerted from sites where id = ?',
-                     (site,)).fetchone()
-    return bool(row['alerted'])
+def set_alerted(site, value):
+    site.alerted = value
+    db.session.commit()
 
 
-def set_alerted(db, site, value):
-    with db:
-        db.execute('update sites set alerted = ? where id = ?', (value, site))
+def last_checks(count):
+    for site in Site.query.order_by(Site.name).all():
+        yield site, history(site.id, limit=count)
 
 
-def last_checks(db, count):
-    for site in db.execute('select * from sites order by name').fetchall():
-        yield site, db.execute('select * from checks where site_id = ? '
-                               'order by id desc limit ?',
-                               (site['id'], count)).fetchall()
+def current_status():
+    last = db.session.query(func.max(Check.id)).filter(
+        Check.site_id == Site.id).correlate(Site).as_scalar()
+    return db.session.query(Site, Check).outerjoin(
+        Check, Check.id == last).order_by(Site.name).all()
 
 
-def current_status(db):
-    return db.execute(
-        'select sites.id, sites.name, sites.paused, sites.public, '
-        'checks.at, checks.ok, checks.ms, checks.error from sites left join checks on checks.id = '
-        '(select max(id) from checks where site_id = sites.id) '
-        'order by sites.name').fetchall()
-
-
-def state(site, now=None):
-    if site['paused']:
-        return 'paused'
-    if site['at'] is None:
-        return 'unknown'
-    now = now or datetime.utcnow()
-    # cron can be dead, old result says nothing about now
-    if now - datetime.strptime(site['at'], TIME_FORMAT) > OLD_AFTER:
-        return 'unknown'
-    return 'up' if site['ok'] else 'down'
-
-
-def get_site(db, site):
-    return db.execute('select * from sites where id = ?', (site,)).fetchone()
-
-
-def history(db, site, before=None, limit=100):
-    sql = 'select * from checks where site_id = ?'
-    args = [site]
+def history(site_id, before=None, limit=100):
+    query = Check.query.filter_by(site_id=site_id)
     if before:
-        sql += ' and id < ?'
-        args.append(before)
-    return db.execute(sql + ' order by id desc limit ?',
-                      args + [limit]).fetchall()
+        query = query.filter(Check.id < before)
+    return query.order_by(Check.id.desc()).limit(limit).all()
 
 
 def percent(ok, total):
@@ -181,28 +99,29 @@ def percent(ok, total):
     return ok * 10000 // total / 100.0
 
 
-def uptime(db, site, days):
-    since = datetime.utcnow() - timedelta(days=days)
-    row = db.execute('select sum(ok), count(*) from checks '
-                     'where site_id = ? and at >= ?',
-                     (site, since.strftime(TIME_FORMAT))).fetchone()
-    return percent(row[0], row[1])
+# without cast sqlalchemy gives True and not a number
+ok_count = func.sum(cast(Check.ok, Integer))
 
 
-def uptime_by_day(db, site, days, today=None):
+def uptime(site_id, days):
+    ok, total = db.session.query(ok_count, func.count()).filter(
+        Check.site_id == site_id,
+        Check.at >= utc_now() - timedelta(days=days)).one()
+    return percent(ok, total)
+
+
+def uptime_by_day(site_id, days, today=None):
     today = today or datetime.now().date()
     start = today - timedelta(days=days - 1)
-    rows = db.execute("select date(at, 'localtime') as day, sum(ok) as ok, "
-                      'count(*) as total from checks where site_id = ? '
-                      'and day >= ? group by day order by day',
-                      (site, str(start))).fetchall()
+    day = func.date(Check.at, 'localtime')
+    rows = db.session.query(day, ok_count, func.count()).filter(
+        Check.site_id == site_id, day >= str(start)).group_by(day).all()
     if not rows:
         return []
-    values = dict((r['day'], percent(r['ok'], r['total'])) for r in rows)
+    values = dict((r[0], percent(r[1], r[2])) for r in rows)
+    first = min(values)
     result = []
-    day = str(today)
-    while day >= rows[0]['day']:
-        result.append((day, values.get(day)))
+    while str(today) >= first:
+        result.append((str(today), values.get(str(today))))
         today -= timedelta(days=1)
-        day = str(today)
     return result

@@ -6,7 +6,7 @@ from flask import abort, current_app, redirect, request, session, url_for
 from werkzeug.security import (check_password_hash, generate_password_hash,
                                safe_str_cmp)
 
-from pingboard import ConfigError
+from config import ConfigError
 
 OPEN_PAGES = ('login', 'static', 'status')
 HASH_METHOD = 'pbkdf2:sha256:50000'

@@ -6,47 +6,23 @@ import logging.handlers
 import os
 import smtplib
 import socket
-import sqlite3
 import sys
 import time
 
-import yaml
+from sqlalchemy.exc import SQLAlchemyError
 
 import alerts
 import store
 from checks import check
+from config import ConfigError, load_config, read_yaml
+from models import db
+from web import app
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FAILS_FOR_ALERT = 2
 
 log = logging.getLogger('pingboard')
 log.addHandler(logging.NullHandler())
-
-
-class ConfigError(Exception):
-    pass
-
-
-def read_yaml(path):
-    try:
-        with open(path) as f:
-            data = yaml.safe_load(f)
-    except IOError as e:
-        raise ConfigError('cannot read %s: %s' % (path, e.strerror))
-    except yaml.YAMLError as e:
-        raise ConfigError('%s is not valid yaml: %s' % (path, e))
-    if data is None:
-        return {}
-    if not isinstance(data, dict):
-        raise ConfigError('%s needs names and values' % path)
-    return data
-
-
-def load_config(path):
-    data = read_yaml(path)
-    if data.get('mail') is not None:
-        check_mail(data['mail'])
-    return data
 
 
 def load_sites(path):
@@ -66,17 +42,6 @@ def load_sites(path):
             raise ConfigError('site %d: name is used twice' % n)
         names.add(site['name'])
     return sites
-
-
-def check_mail(mail):
-    if not isinstance(mail, dict):
-        raise ConfigError('mail: needs from and to')
-    if isinstance(mail.get('to'), basestring):
-        mail['to'] = [mail['to']]
-    if not mail.get('from') or not mail.get('to'):
-        raise ConfigError('mail: needs from and to')
-    if mail.get('user') and not mail.get('password'):
-        raise ConfigError('mail: user is set but password is missing')
 
 
 def setup_log(path):
@@ -103,34 +68,33 @@ def lock(path):
     return f
 
 
-def send_alert(db, mail, site, result, at):
-    alerted = store.is_alerted(db, site['id'])
-    if result['ok'] and alerted:
-        alerts.site_up(mail, site, at)
-        store.set_alerted(db, site['id'], False)
-    elif store.fails_in_row(db, site['id']) >= FAILS_FOR_ALERT and not alerted:
-        alerts.site_down(mail, site, result, at)
-        store.set_alerted(db, site['id'], True)
+def send_alert(mail, site, last):
+    if last.ok and site.alerted:
+        alerts.site_up(mail, site, last)
+        store.set_alerted(site, False)
+    elif (not site.alerted and
+          store.fails_in_row(site.id) >= FAILS_FOR_ALERT):
+        alerts.site_down(mail, site, last)
+        store.set_alerted(site, True)
 
 
-def run(db, conf, quiet=False):
+def run(conf, quiet=False):
     mail = conf.get('mail')
     failed = 0
-    for site in store.active_sites(db):
-        result = check(site['url'])
-        at = store.save_check(db, site['id'], result)
-        if result['ok']:
-            line = '%-20s ok    %d ms' % (site['name'], result['ms'])
+    for site in store.active_sites():
+        last = store.save_check(site, check(site.url))
+        if last.ok:
+            line = '%-20s ok    %d ms' % (site.name, last.ms)
         else:
-            line = '%-20s DOWN  %s' % (site['name'], result['error'])
+            line = '%-20s DOWN  %s' % (site.name, last.error)
             failed += 1
-            log.warning('%s is down: %s', site['name'], result['error'])
-        if not (quiet and result['ok']):
+            log.warning('%s is down: %s', site.name, last.error)
+        if not (quiet and last.ok):
             print line.encode('utf-8')
 
         if mail:
             try:
-                send_alert(db, mail, site, result, at)
+                send_alert(mail, site, last)
             except (smtplib.SMTPException, socket.error) as e:
                 error('mail not sent: %s' % e)
                 # skip mail for the rest, next run will try again
@@ -138,14 +102,24 @@ def run(db, conf, quiet=False):
     return 1 if failed else 0
 
 
-def report(db, count):
-    for site, checks in store.last_checks(db, count):
-        print site['name'].encode('utf-8')
+def report(count):
+    for site, checks in store.last_checks(count):
+        print site.name.encode('utf-8')
         if not checks:
             print '  no checks yet'
         for c in checks:
-            state = '%d ms' % c['ms'] if c['ok'] else 'DOWN  %s' % c['error']
-            print '  %s  %s' % (store.to_local(c['at']), state)
+            state = '%d ms' % c.ms if c.ok else 'DOWN  %s' % c.error
+            print '  %s  %s' % (store.to_local(c.at), state)
+    return 0
+
+
+def import_sites(filename):
+    sites = load_sites(filename)
+    paused = store.import_sites(sites)
+    print '%d sites imported' % len(sites)
+    for name in paused:
+        print ('not in file, paused: %s' % name).encode('utf-8')
+    return 0
 
 
 def main():
@@ -168,67 +142,37 @@ def main():
         parser.error('count must be 1 or more')
     if args.command == 'import' and not args.file:
         parser.error('import needs a yaml file')
-    if args.command == 'report':
-        return show_report(args.db, args.count)
-    if args.command == 'import':
-        return import_sites(args.db, args.file)
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + args.db
     try:
-        setup_log(args.log)
-    except IOError as e:
-        print >>sys.stderr, 'pingboard: cannot write %s: %s' % (args.log, e)
+        if args.command == 'check':
+            setup_log(args.log)
+        with app.app_context():
+            db.create_all()
+            return run_command(args)
+    except (ConfigError, IOError) as e:
+        error(str(e))
         return 2
+    except SQLAlchemyError as e:
+        error('problem with %s: %s' % (args.db, getattr(e, 'orig', e)))
+        return 2
+
+
+def run_command(args):
+    if args.command == 'report':
+        return report(args.count)
+    if args.command == 'import':
+        return import_sites(args.file)
+    conf = load_config(args.config)
+    # keep the file open, lock is gone when it closes
+    lock_file = lock(args.db + '.lock')
+    if lock_file is None:
+        error('last run is not finished')
+        return 3
     try:
-        return run_checks(args)
+        return run(conf, args.quiet)
     except Exception:
         log.exception('run stopped')
         raise
-
-
-def show_report(path, count):
-    if not os.path.exists(path):
-        error('no database %s yet' % path)
-        return 2
-    try:
-        report(store.connect(path), count)
-    except sqlite3.Error as e:
-        error('cannot read %s: %s' % (path, e))
-        return 2
-    return 0
-
-
-def import_sites(path, filename):
-    try:
-        sites = load_sites(filename)
-        db = store.connect(path)
-        paused = store.import_sites(db, sites)
-    except ConfigError as e:
-        error(str(e))
-        return 2
-    except sqlite3.Error as e:
-        error('cannot write %s: %s' % (path, e))
-        return 2
-    print '%d sites imported' % len(sites)
-    for name in paused:
-        print ('not in file, paused: %s' % name).encode('utf-8')
-    return 0
-
-
-def run_checks(args):
-    try:
-        conf = load_config(args.config)
-        # keep the file open, lock is gone when it closes
-        lock_file = lock(args.db + '.lock')
-        if lock_file is None:
-            error('last run is not finished')
-            return 3
-        db = store.connect(args.db)
-    except ConfigError as e:
-        error(str(e))
-        return 2
-    except (sqlite3.Error, IOError) as e:
-        error('cannot open %s: %s' % (args.db, e))
-        return 2
-    return run(db, conf, args.quiet)
 
 
 if __name__ == '__main__':

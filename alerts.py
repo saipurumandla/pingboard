@@ -23,13 +23,13 @@ def send_mail(conf, subject, body):
         server.close()
 
 
-def site_down(conf, site, result, at):
-    send_mail(conf, '%s is down' % site['name'],
+def site_down(conf, site, last):
+    send_mail(conf, '%s is down' % site.name,
               '%s\n%s\n\n%s, checked at %s UTC\n' % (
-                  site['name'], site['url'], result['error'], at))
+                  site.name, site.url, last.error, last.at))
 
 
-def site_up(conf, site, at):
-    send_mail(conf, '%s is back' % site['name'],
+def site_up(conf, site, last):
+    send_mail(conf, '%s is back' % site.name,
               '%s\n%s\n\nok again, checked at %s UTC\n' % (
-                  site['name'], site['url'], at))
+                  site.name, site.url, last.at))

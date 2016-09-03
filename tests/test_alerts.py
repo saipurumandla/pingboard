@@ -1,19 +1,22 @@
 # coding: utf-8
 import email
+from datetime import datetime
 from email.header import decode_header
 
 import mock
 from nose.tools import eq_, assert_raises
 
 import alerts
+from models import Check, Site
 
 CONF = {'from': 'ping@example.com', 'to': ['a@example.com', 'b@example.com']}
-SITE = {'name': u'café', 'url': 'http://a/'}
+SITE = Site(name=u'café', url='http://a/')
+AT = datetime(2014, 11, 22, 10, 0)
 
 
 @mock.patch('alerts.smtplib.SMTP')
 def test_site_down_mail(smtp):
-    alerts.site_down(CONF, SITE, {'error': 'timeout'}, '2014-11-22 10:00:00')
+    alerts.site_down(CONF, SITE, Check(error='timeout', at=AT))
     sender, to, text = smtp.return_value.sendmail.call_args[0]
     eq_(sender, 'ping@example.com')
     eq_(to, ['a@example.com', 'b@example.com'])
@@ -27,7 +30,7 @@ def test_site_down_mail(smtp):
 @mock.patch('alerts.smtplib.SMTP')
 def test_tls_and_login(smtp):
     conf = dict(CONF, host='mail', port=587, tls=True, user='u', password='p')
-    alerts.site_up(conf, SITE, '2014-11-22 10:00:00')
+    alerts.site_up(conf, SITE, Check(at=AT))
     eq_(smtp.call_args[0], ('mail', 587))
     eq_([c[0] for c in smtp.return_value.method_calls],
         ['starttls', 'login', 'sendmail', 'close'])
