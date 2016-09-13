@@ -23,11 +23,15 @@ Written for Debian 8.
 Put the hash in `config.yaml`, also a `secret_key`, the mail server and
 `https: yes`.
 
+## Database
+
+    sudo -u pingboard FLASK_APP=web.py env/bin/flask db upgrade
+
 ## First check
 
     sudo -u pingboard env/bin/python pingboard.py
 
-This makes the database. It says nothing when there are no sites yet.
+It says nothing when there are no sites yet.
 
 ## Web pages
 
@@ -69,4 +73,5 @@ It works while pingboard is running. Keep the copy on another machine:
     cd /opt/pingboard
     sudo -u pingboard git pull
     sudo -u pingboard env/bin/pip install -r requirements.txt
+    sudo -u pingboard FLASK_APP=web.py env/bin/flask db upgrade
     systemctl restart pingboard

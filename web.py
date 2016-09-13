@@ -5,6 +5,7 @@ import sys
 import time
 
 from flask import Flask, redirect, render_template, request, url_for
+from flask_migrate import Migrate
 
 import auth
 import store
@@ -21,6 +22,7 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['CONFIG'] = os.environ.get('PINGBOARD_CONFIG',
                                       os.path.join(HERE, 'config.yaml'))
 db.init_app(app)
+Migrate(app, db, render_as_batch=True)
 
 
 @app.template_filter('local')
@@ -122,8 +124,6 @@ def start():
         auth.setup(app, load_config(app.config['CONFIG']))
     except ConfigError as e:
         sys.exit('pingboard: %s' % e)
-    with app.app_context():
-        db.create_all()
 
 
 if __name__ == '__main__':

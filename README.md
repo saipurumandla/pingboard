@@ -14,6 +14,11 @@ Needs Python 2.7.
     cp config.yaml.sample config.yaml
     chmod 600 config.yaml
 
+    export FLASK_APP=web.py
+    flask db upgrade
+
+The last command makes the database. Run it again after every update.
+
 Edit `config.yaml` and put your mail server there. The file has a password, so
 it is not in git. Without the `mail` part no mail is sent.
 

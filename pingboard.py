@@ -15,7 +15,6 @@ import alerts
 import store
 from checks import check
 from config import ConfigError, load_config, read_yaml
-from models import db
 from web import app
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -147,7 +146,6 @@ def main():
         if args.command == 'check':
             setup_log(args.log)
         with app.app_context():
-            db.create_all()
             return run_command(args)
     except (ConfigError, IOError) as e:
         error(str(e))
