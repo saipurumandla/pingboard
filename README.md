@@ -14,7 +14,7 @@ Needs Python 2.7.
     cp config.yaml.sample config.yaml
     chmod 600 config.yaml
 
-    export FLASK_APP=web.py
+    export FLASK_APP=pingboard
     flask db upgrade
 
 The last command makes the database. Run it again after every update.
@@ -25,34 +25,34 @@ it is not in git. Without the `mail` part no mail is sent.
 Sites are in the database. Write them in a yaml file and import it:
 
     cp sites.yaml.sample sites.yaml
-    ./pingboard.py import sites.yaml
+    flask import sites.yaml
 
 You can import again after a change. A site that is not in the file any more is
 paused, the history stays.
 
 Old version had sites and mail in `sites.yaml`. Rename it to `config.yaml` and
-run `./pingboard.py import config.yaml` once.
+run `flask import config.yaml` once.
 
 Try it:
 
-    ./pingboard.py
+    flask check
 
 ## Cron
 
 Check every 5 minutes:
 
-    */5 * * * * /home/you/pingboard/pingboard.py -q >/dev/null 2>&1
+    */5 * * * * cd /home/you/pingboard && FLASK_APP=pingboard flask check -q >/dev/null 2>&1
 
 If the last run is not finished, the new one stops and does nothing.
 
 ## Web page
 
-    ./web.py
+    python wsgi.py
 
 Opens on http://127.0.0.1:5000/ and shows status, history and uptime. You can
 add, edit and pause sites there. It needs two lines in `config.yaml`:
 
-- `admin_password_hash`, run `python auth.py` to make it. Only the hash is saved.
+- `admin_password_hash`, run `flask password` to make it. Only the hash is saved.
 - `secret_key`, any long random text. Change it to log out everybody.
 
 For real use run it with gunicorn and put nginx in front, there is a config in
@@ -78,17 +78,10 @@ as public, never the url or the error.
 
 ## Report
 
-    ./pingboard.py report
-    ./pingboard.py report -n 50
+    flask report
+    flask report -n 50
 
 Shows the last checks of every site in local time.
-
-## Exit codes
-
-- 0 all sites are ok
-- 1 some site is down
-- 2 bad config, or a file cannot be opened
-- 3 last run is not finished
 
 ## Tests
 

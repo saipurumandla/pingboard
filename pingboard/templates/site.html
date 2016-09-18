@@ -3,8 +3,8 @@
 {% block content %}
 <h1>{{ site.name }}</h1>
 <p class="url"><a href="{{ site.url }}">{{ site.url }}</a></p>
-<p><a href="{{ url_for('edit', site_id=site.id) }}">Edit</a></p>
-<form method="post" action="{{ url_for('pause', site_id=site.id) }}">
+<p><a href="{{ url_for('admin.edit', site_id=site.id) }}">Edit</a></p>
+<form method="post" action="{{ url_for('admin.pause', site_id=site.id) }}">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   {% if site.paused %}
   <p>This site is paused. <button type="submit" name="paused" value="0">Start again</button></p>
@@ -42,6 +42,6 @@
 <p>No checks.</p>
 {% endif %}
 {% if older %}
-<p><a href="{{ url_for('site', site_id=site.id, before=older) }}">older</a></p>
+<p><a href="{{ url_for('admin.site', site_id=site.id, before=older) }}">older</a></p>
 {% endif %}
 {% endblock %}

@@ -18,18 +18,18 @@ Written for Debian 8.
 
     sudo -u pingboard cp config.yaml.sample config.yaml
     chmod 600 config.yaml
-    env/bin/python auth.py
+    FLASK_APP=pingboard env/bin/flask password
 
 Put the hash in `config.yaml`, also a `secret_key`, the mail server and
 `https: yes`.
 
 ## Database
 
-    sudo -u pingboard FLASK_APP=web.py env/bin/flask db upgrade
+    sudo -u pingboard FLASK_APP=pingboard env/bin/flask db upgrade
 
 ## First check
 
-    sudo -u pingboard env/bin/python pingboard.py
+    sudo -u pingboard FLASK_APP=pingboard env/bin/flask check
 
 It says nothing when there are no sites yet.
 
@@ -51,7 +51,7 @@ Log in with your password and add the sites.
 
 In `/etc/cron.d/pingboard`:
 
-    */5 * * * * pingboard /opt/pingboard/env/bin/python /opt/pingboard/pingboard.py -q >/dev/null 2>&1
+    */5 * * * * pingboard cd /opt/pingboard && FLASK_APP=pingboard env/bin/flask check -q >/dev/null 2>&1
 
 After five minutes the first results are on the page.
 
@@ -73,5 +73,5 @@ It works while pingboard is running. Keep the copy on another machine:
     cd /opt/pingboard
     sudo -u pingboard git pull
     sudo -u pingboard env/bin/pip install -r requirements.txt
-    sudo -u pingboard FLASK_APP=web.py env/bin/flask db upgrade
+    sudo -u pingboard FLASK_APP=pingboard env/bin/flask db upgrade
     systemctl restart pingboard

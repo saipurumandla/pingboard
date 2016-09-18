@@ -3,10 +3,9 @@ import re
 
 from nose.tools import eq_, assert_raises
 
-import auth
-import store
-import web
-from models import Site
+from pingboard import app, auth, store
+from pingboard.models import Site
+from pingboard.views.admin import PAGE_SIZE
 from tests.base import DbTest
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
@@ -16,14 +15,14 @@ CONF = {'secret_key': 'x' * 32,
 
 
 def setup_module():
-    auth.setup(web.app, CONF)
+    auth.setup(app, CONF)
 
 
 class TestPages(DbTest):
 
     def setup(self):
         super(TestPages, self).setup()
-        self.client = web.app.test_client()
+        self.client = app.test_client()
 
     def add(self, name, url='http://a/', **values):
         site = Site(name=name, url=url, **values)
@@ -103,7 +102,7 @@ class TestPages(DbTest):
     def test_history_pages(self):
         self.login()
         site = self.add('shop')
-        for _ in range(web.PAGE_SIZE + 1):
+        for _ in range(PAGE_SIZE + 1):
             store.save_check(site, OK)
         assert 'before=2' in self.client.get('/site/1').data
         assert 'before=' not in self.client.get('/site/1?before=2').data
@@ -136,4 +135,4 @@ def test_bad_auth_config():
     for conf in ({}, dict(CONF, secret_key='short'),
                  dict(CONF, admin_password_hash='plain'),
                  dict(CONF, admin_password='x')):
-        assert_raises(auth.ConfigError, auth.setup, web.app, conf)
+        assert_raises(auth.ConfigError, auth.setup, app, conf)

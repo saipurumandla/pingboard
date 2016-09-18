@@ -4,16 +4,16 @@ import mock
 import requests
 from nose.tools import eq_
 
-import checks
+from pingboard import checks
 
 
 def get_returns(status):
     response = mock.Mock(status_code=status)
-    return mock.patch('checks.requests.get', return_value=response)
+    return mock.patch('pingboard.checks.requests.get', return_value=response)
 
 
 def get_raises(error):
-    return mock.patch('checks.requests.get', side_effect=error)
+    return mock.patch('pingboard.checks.requests.get', side_effect=error)
 
 
 def test_200_is_ok():

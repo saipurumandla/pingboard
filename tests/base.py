@@ -1,5 +1,5 @@
-from models import db
-from web import app
+from pingboard import app
+from pingboard.models import db
 
 
 class DbTest(object):

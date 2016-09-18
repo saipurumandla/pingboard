@@ -6,8 +6,8 @@ from datetime import date, datetime
 import mock
 from nose.tools import eq_, assert_raises
 
-import store
-from models import Check, Site, db
+from pingboard import store
+from pingboard.models import Check, Site, db
 from tests.base import DbTest
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}

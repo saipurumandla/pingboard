@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import Integer, cast, func
 from sqlalchemy.exc import IntegrityError
 
-from models import Check, Site, db, utc_now
+from pingboard.models import Check, Site, db, utc_now
 
 
 def to_local(at):

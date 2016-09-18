@@ -1,7 +1,11 @@
 from werkzeug.contrib.fixers import ProxyFix
 
-from web import app, start
+from pingboard import start
 
-start()
-# only for use behind nginx, see docs/nginx.conf
-app.wsgi_app = ProxyFix(app.wsgi_app)
+app = start()
+
+if __name__ == '__main__':
+    app.run()
+else:
+    # only for use behind nginx, see docs/nginx.conf
+    app.wsgi_app = ProxyFix(app.wsgi_app)

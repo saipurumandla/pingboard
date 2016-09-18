@@ -1,4 +1,4 @@
-# for the web pages, make it with: python auth.py
+# for the web pages, make it with: flask password
 admin_password_hash: ""
 
 # make one: python -c "import os; print os.urandom(24).encode('hex')"

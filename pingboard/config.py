@@ -1,5 +1,7 @@
 import yaml
 
+from pingboard import store
+
 
 class ConfigError(Exception):
     pass
@@ -36,3 +38,22 @@ def check_mail(mail):
         raise ConfigError('mail: needs from and to')
     if mail.get('user') and not mail.get('password'):
         raise ConfigError('mail: user is set but password is missing')
+
+
+def load_sites(path):
+    sites = read_yaml(path).get('sites')
+    if not isinstance(sites, list) or not sites:
+        raise ConfigError('%s needs a "sites" list' % path)
+    names = set()
+    for n, site in enumerate(sites, 1):
+        if not isinstance(site, dict):
+            raise ConfigError('site %d: needs name and url' % n)
+        try:
+            site['name'], site['url'] = store.clean_site(site.get('name'),
+                                                         site.get('url'))
+        except ValueError as e:
+            raise ConfigError('site %d: %s' % (n, e))
+        if site['name'] in names:
+            raise ConfigError('site %d: name is used twice' % n)
+        names.add(site['name'])
+    return sites
