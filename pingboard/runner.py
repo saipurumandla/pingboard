@@ -1,6 +1,5 @@
 import fcntl
 import logging
-import logging.handlers
 import smtplib
 import socket
 import time
@@ -13,9 +12,8 @@ from pingboard.checks import check
 FAILS_FOR_ALERT = 2
 
 
-def setup_log(path):
-    handler = logging.handlers.RotatingFileHandler(
-        path, maxBytes=1024 * 1024, backupCount=3, encoding='utf-8')
+def setup_log():
+    handler = logging.StreamHandler()
     formatter = logging.Formatter('%(asctime)s UTC %(levelname)s %(message)s',
                                   '%Y-%m-%d %H:%M:%S')
     formatter.converter = time.gmtime

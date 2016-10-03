@@ -7,7 +7,7 @@ from click.testing import CliRunner
 from flask.cli import ScriptInfo
 from nose.tools import eq_
 
-from pingboard import app, cli, store
+from pingboard import app, cli, runner, store
 from pingboard.models import Site
 from tests.base import DbTest
 
@@ -46,8 +46,12 @@ class TestCli(DbTest):
             result = self.call(cli.check, '-q')
         eq_(result.exit_code, 1)
         assert 'two' in result.output and 'one' not in result.output
-        with open(self.path('pingboard.log')) as f:
-            assert 'two is down: timeout' in f.read()
+
+    def test_check_when_server_is_running(self):
+        lock = runner.lock(app.config['DB'] + '.lock')
+        result = self.call(cli.check)
+        lock.close()
+        assert 'does the checks' in result.output
 
     def test_check_without_config(self):
         os.remove(app.config['CONFIG'])

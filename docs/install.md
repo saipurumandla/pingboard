@@ -45,22 +45,14 @@ and the certificate files, and link it in `sites-enabled`. Then:
     nginx -t
     systemctl reload nginx
 
-Log in with your password and add the sites.
-
-## Cron
-
-In `/etc/cron.d/pingboard`:
-
-    */5 * * * * pingboard cd /opt/pingboard && FLASK_APP=pingboard env/bin/flask check -q >/dev/null 2>&1
-
-After five minutes the first results are on the page.
+Log in with your password and add the sites. After five minutes the first
+results are on the page.
 
 ## If something is wrong
 
-- `journalctl -u pingboard` for the web pages
-- `/opt/pingboard/pingboard.log` for the checks and the mails
-- State is "unknown" when the last check is older than one hour. Cron does not
-  run, look in `/var/log/syslog`.
+- `journalctl -u pingboard` shows the errors
+- State is "unknown" when the last check is older than one hour. Then look if
+  the service is running.
 
 ## Backup
 
@@ -69,6 +61,9 @@ It works while pingboard is running. Keep the copy on another machine:
     sqlite3 /opt/pingboard/pingboard.db ".backup /root/pingboard-copy.db"
 
 ## Update
+
+If you have a line in `/etc/cron.d/pingboard` from an old version, remove it. The
+service does the checks now.
 
     cd /opt/pingboard
     sudo -u pingboard git pull

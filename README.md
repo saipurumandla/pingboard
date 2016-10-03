@@ -2,7 +2,8 @@
 
 Checks if your sites are up and sends an email when one goes down.
 
-It is a small Python script for cron. Results are saved in a SQLite file.
+It is a small Flask app that checks the sites every 5 minutes and saves the
+results in a SQLite file.
 
 ## Install
 
@@ -37,19 +38,12 @@ Try it:
 
     flask check
 
-## Cron
-
-Check every 5 minutes:
-
-    */5 * * * * cd /home/you/pingboard && FLASK_APP=pingboard flask check -q >/dev/null 2>&1
-
-If the last run is not finished, the new one stops and does nothing.
-
-## Web page
+## Start
 
     python wsgi.py
 
-Opens on http://127.0.0.1:5000/ and shows status, history and uptime. You can
+Starts the checks and the web pages on http://127.0.0.1:5000/. There you see
+status, history and uptime. You can
 add, edit and pause sites there. It needs two lines in `config.yaml`:
 
 - `admin_password_hash`, run `flask password` to make it. Only the hash is saved.
@@ -73,8 +67,10 @@ as public, never the url or the error.
   is back.
 - If the mail server is down, the check is still saved and the mail is sent on
   a later run.
-- Errors are in `pingboard.log`. Times in the log, the mails and the database
-  are UTC.
+- Errors are printed on stderr. Times in the log, the mails and the database are
+  UTC.
+- The checks run inside the web process. With more workers only one of them does
+  the checks. Cron is not needed any more, remove the old line.
 
 ## Report
 

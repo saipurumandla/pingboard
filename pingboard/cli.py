@@ -1,4 +1,3 @@
-import os
 import sys
 
 import click
@@ -10,18 +9,16 @@ from pingboard.config import ConfigError, load_config, load_sites
 @app.cli.command()
 @click.option('-q', '--quiet', is_flag=True, help='Print only failed sites.')
 def check(quiet):
-    """Check all sites."""
-    runner.setup_log(os.path.join(os.path.dirname(app.config['DB']),
-                                  'pingboard.log'))
+    """Check all sites once. Needs no running server."""
+    runner.setup_log()
     try:
         conf = load_config(app.config['CONFIG'])
     except ConfigError as e:
-        app.logger.error(e)
         raise click.ClickException(str(e))
     # keep the file open, lock is gone when it closes
     lock_file = runner.lock(app.config['DB'] + '.lock')
     if lock_file is None:
-        raise click.ClickException('last run is not finished')
+        raise click.ClickException('pingboard is running and does the checks')
     failed = 0
     try:
         for site, last in runner.run(conf):

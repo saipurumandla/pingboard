@@ -24,7 +24,7 @@ class Site(db.Model):
     def state(self, last, now=None):
         if self.paused:
             return 'paused'
-        # cron can be dead, old result says nothing about now
+        # checks can be stopped, old result says nothing about now
         if last is None or (now or utc_now()) - last.at > OLD_AFTER:
             return 'unknown'
         return 'up' if last.ok else 'down'

@@ -3,4 +3,3 @@ config.yaml
 sites.yaml
 *.db
 *.lock
-*.log
