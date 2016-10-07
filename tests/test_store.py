@@ -99,11 +99,14 @@ def test_percent():
 
 def test_state():
     now = datetime(2015, 12, 20, 12, 0)
-    site = Site(paused=False)
+    site = Site(paused=False, interval=5)
     at = datetime(2015, 12, 20, 11, 55)
     eq_(site.state(Check(ok=True, at=at), now), 'up')
     eq_(site.state(Check(ok=False, at=at), now), 'down')
     eq_(site.state(None, now), 'unknown')
     eq_(site.state(Check(ok=True, at=datetime(2015, 12, 20, 10, 0)), now),
         'unknown')
+    site.interval = 60
+    eq_(site.state(Check(ok=True, at=datetime(2015, 12, 20, 10, 0)), now),
+        'up')
     eq_(Site(paused=True).state(Check(ok=True, at=at), now), 'paused')

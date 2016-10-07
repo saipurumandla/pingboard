@@ -3,13 +3,17 @@ import logging
 import smtplib
 import socket
 import time
+from datetime import timedelta
 
 from flask import current_app
 
 from pingboard import alerts, store
 from pingboard.checks import check
+from pingboard.models import utc_now
 
 FAILS_FOR_ALERT = 2
+# seconds between two looks for sites to check
+TICK = 30
 
 
 def setup_log():
@@ -40,10 +44,21 @@ def send_alert(mail, site, last):
         store.set_alerted(site, True)
 
 
-def run(conf):
+def due_sites(now=None):
+    now = now or utc_now()
+    for site, last in store.current_status():
+        if site.paused:
+            continue
+        # a check takes some time, so a bit earlier is also fine
+        wait = timedelta(minutes=site.interval, seconds=-TICK // 2)
+        if last is None or now - last.at >= wait:
+            yield site
+
+
+def run(conf, sites):
     log = current_app.logger
     mail = conf.get('mail')
-    for site in store.active_sites():
+    for site in sites:
         last = store.save_check(site, check(site.url))
         if not last.ok:
             log.warning('%s is down: %s', site.name, last.error)

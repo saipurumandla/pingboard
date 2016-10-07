@@ -2,8 +2,8 @@
 
 Checks if your sites are up and sends an email when one goes down.
 
-It is a small Flask app that checks the sites every 5 minutes and saves the
-results in a SQLite file.
+It is a small Flask app that checks the sites and saves the results
+in a SQLite file.
 
 ## Install
 
@@ -63,6 +63,7 @@ as public, never the url or the error.
 
 - A site is ok when it answers with status 200 in 10 seconds. Redirects are
   followed.
+- Every site has its own interval, from 1 minute to 1 hour.
 - You get one mail after two failed checks in a row, and one mail when the site
   is back.
 - If the mail server is down, the check is still saved and the mail is sent on

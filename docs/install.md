@@ -51,7 +51,7 @@ results are on the page.
 ## If something is wrong
 
 - `journalctl -u pingboard` shows the errors
-- State is "unknown" when the last check is older than one hour. Then look if
+- State is "unknown" when the last check is too old. Then look if
   the service is running.
 
 ## Backup

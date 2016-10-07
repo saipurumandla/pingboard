@@ -5,8 +5,6 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from pingboard import runner
 
-INTERVAL = 5
-
 
 def start(app, conf):
     # with many workers only the one with the lock does the checks
@@ -15,7 +13,7 @@ def start(app, conf):
         return None
     scheduler = BackgroundScheduler(timezone='UTC')
     scheduler.lock_file = lock_file
-    scheduler.add_job(run, 'interval', args=[app, conf], minutes=INTERVAL,
+    scheduler.add_job(run, 'interval', args=[app, conf], seconds=runner.TICK,
                       max_instances=1, coalesce=True,
                       next_run_time=datetime.utcnow())
     scheduler.start()
@@ -26,7 +24,7 @@ def start(app, conf):
 def run(app, conf):
     with app.app_context():
         try:
-            for site, last in runner.run(conf):
+            for site, last in runner.run(conf, list(runner.due_sites())):
                 pass
         except Exception:
             app.logger.exception('checks stopped')

@@ -67,19 +67,23 @@ class TestPages(DbTest):
 
     def test_add_and_edit(self):
         self.login()
-        r = self.post('/add', name=u'café', url='http://a/', public=1)
+        r = self.post('/add', name=u'café', url='http://a/', public=1,
+                      interval=15)
         assert r.headers['Location'].endswith('/site/1')
-        self.post('/site/1/edit', name=u'café', url='http://b/')
+        self.post('/site/1/edit', name=u'café', url='http://b/',
+                  interval=60)
         row = Site.query.get(1)
-        eq_((row.name, row.url, row.public),
-            (u'café', 'http://b/', False))
+        eq_((row.name, row.url, row.public, row.interval),
+            (u'café', 'http://b/', False, 60))
 
     def test_bad_site(self):
         self.login()
         self.add('shop')
         assert 'http or https' in self.post('/add', name='a', url='ftp://a').data
-        assert 'already used' in self.post('/add', name='shop',
+        assert 'already used' in self.post('/add', name='shop', interval=5,
                                            url='http://a/').data
+        assert 'an interval' in self.post('/add', name='a', interval=2,
+                                          url='http://a/').data
 
     def test_status_of_sites(self):
         self.login()

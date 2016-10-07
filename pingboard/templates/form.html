@@ -9,6 +9,12 @@
   <input id="name" type="text" name="name" maxlength="100" required value="{{ site.name }}"></p>
   <p><label for="url">Url</label><br>
   <input id="url" name="url" type="url" maxlength="500" required value="{{ site.url }}" placeholder="http://"></p>
+  <p><label for="interval">Check every</label><br>
+  <select id="interval" name="interval">
+    {% for n in intervals %}
+    <option value="{{ n }}"{% if n == site.interval %} selected{% endif %}>{{ n }} min</option>
+    {% endfor %}
+  </select></p>
   <p><label><input type="checkbox" name="public" value="1"{% if site.public %} checked{% endif %}>
   Show name and state on the public status page</label></p>
   <p><button type="submit">Save</button></p>

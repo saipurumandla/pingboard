@@ -21,7 +21,7 @@ def check(quiet):
         raise click.ClickException('pingboard is running and does the checks')
     failed = 0
     try:
-        for site, last in runner.run(conf):
+        for site, last in runner.run(conf, store.active_sites()):
             if not last.ok:
                 failed += 1
                 click.echo('%-20s DOWN  %s' % (site.name, last.error))

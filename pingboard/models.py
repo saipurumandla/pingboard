@@ -2,7 +2,8 @@ from datetime import datetime, timedelta
 
 from flask_sqlalchemy import SQLAlchemy
 
-OLD_AFTER = timedelta(hours=1)
+# minutes
+INTERVALS = (1, 5, 15, 30, 60)
 
 db = SQLAlchemy()
 
@@ -20,12 +21,14 @@ class Site(db.Model):
     alerted = db.Column(db.Boolean, nullable=False, default=False)
     paused = db.Column(db.Boolean, nullable=False, default=False)
     public = db.Column(db.Boolean, nullable=False, default=False)
+    interval = db.Column(db.Integer, nullable=False, default=5)
 
     def state(self, last, now=None):
         if self.paused:
             return 'paused'
         # checks can be stopped, old result says nothing about now
-        if last is None or (now or utc_now()) - last.at > OLD_AFTER:
+        too_old = timedelta(minutes=2 * self.interval + 10)
+        if last is None or (now or utc_now()) - last.at > too_old:
             return 'unknown'
         return 'up' if last.ok else 'down'
 

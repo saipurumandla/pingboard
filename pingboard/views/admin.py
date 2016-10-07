@@ -1,7 +1,7 @@
 from flask import Blueprint, redirect, render_template, request, url_for
 
 from pingboard import auth, store
-from pingboard.models import Site, db
+from pingboard.models import INTERVALS, Site, db
 
 PAGE_SIZE = 100
 
@@ -52,19 +52,25 @@ def edit(site_id):
 
 def save_form(title, row):
     error = None
-    form = {'name': row.name, 'url': row.url, 'public': row.public}
+    form = {'name': row.name, 'url': row.url, 'public': row.public,
+            'interval': row.interval or 5}
     if request.method == 'POST':
         form = {'name': request.form.get('name', ''),
                 'url': request.form.get('url', ''),
-                'public': 'public' in request.form}
+                'public': 'public' in request.form,
+                'interval': request.form.get('interval', type=int)}
         try:
             row.name, row.url = store.clean_site(form['name'], form['url'])
+            if form['interval'] not in INTERVALS:
+                raise ValueError('choose an interval from the list')
             row.public = form['public']
+            row.interval = form['interval']
             store.save_site(row)
             return redirect(url_for('.site', site_id=row.id))
         except ValueError as e:
             error = e
-    return render_template('form.html', title=title, site=form, error=error)
+    return render_template('form.html', title=title, site=form, error=error,
+                           intervals=INTERVALS)
 
 
 @bp.route('/site/<int:site_id>/pause', methods=['POST'])
