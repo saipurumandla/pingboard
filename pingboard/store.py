@@ -4,7 +4,9 @@ from datetime import datetime, timedelta
 from sqlalchemy import Integer, cast, func
 from sqlalchemy.exc import IntegrityError
 
-from pingboard.models import Check, Site, db, utc_now
+from pingboard.models import Check, Outage, Site, db, utc_now
+
+FAILS_FOR_OUTAGE = 2
 
 
 def to_local(at):
@@ -48,9 +50,9 @@ def import_sites(sites):
         site.url = values['url']
         site.paused = False
     paused = [site for site in active_sites() if site.name not in names]
-    for site in paused:
-        site.paused = True
     db.session.commit()
+    for site in paused:
+        pause_site(site, True)
     return [site.name for site in paused]
 
 
@@ -65,7 +67,42 @@ def fails_in_row(site_id):
     last_ok = db.session.query(func.max(Check.id)).filter_by(
         site_id=site_id, ok=True).scalar()
     return Check.query.filter(Check.site_id == site_id,
-                              Check.id > (last_ok or 0)).count()
+                              Check.id > (last_ok or 0)).order_by(Check.id)
+
+
+def open_outage(site_id):
+    return Outage.query.filter_by(site_id=site_id, ended_at=None).first()
+
+
+def outages(site_id, limit=20):
+    return Outage.query.filter_by(site_id=site_id).order_by(
+        Outage.id.desc()).limit(limit).all()
+
+
+def save_outage(site, last):
+    outage = open_outage(site.id)
+    if last.ok and outage:
+        outage.ended_at = last.at
+    elif not last.ok and not outage:
+        fails = fails_in_row(site.id)
+        if fails.count() < FAILS_FOR_OUTAGE:
+            return None
+        outage = Outage(site_id=site.id, started_at=fails.first().at,
+                        reason=last.error)
+        db.session.add(outage)
+    db.session.commit()
+    return outage
+
+
+def pause_site(site, paused):
+    site.paused = paused
+    if paused:
+        # nobody knows how long it is down from here
+        outage = open_outage(site.id)
+        if outage:
+            outage.ended_at = utc_now()
+        site.alerted = False
+    db.session.commit()
 
 
 def set_alerted(site, value):

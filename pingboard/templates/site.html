@@ -27,7 +27,22 @@ checked every {{ site.interval }} min</p>
   {% endfor %}
 </table>
 {% endif %}
-<h2>History</h2>
+<h2>Outages</h2>
+{% if outages %}
+<table>
+  <tr><th>Start</th><th>Reason</th><th class="num">How long</th></tr>
+  {% for outage in outages %}
+  <tr>
+    <td>{{ outage.started_at|local }}</td>
+    <td>{{ outage.reason }}</td>
+    <td class="num{% if not outage.ended_at %} down{% endif %}">{{ outage.length() }}{% if not outage.ended_at %}, still down{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No outages.</p>
+{% endif %}
+<h2>Checks</h2>
 {% if checks %}
 <table>
   <tr><th>Checked</th><th>Status</th><th class="num">Time</th></tr>

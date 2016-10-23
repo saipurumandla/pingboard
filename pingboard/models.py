@@ -44,3 +44,24 @@ class Check(db.Model):
     status_code = db.Column(db.Integer)
     ms = db.Column(db.Integer)
     error = db.Column(db.Text)
+
+
+class Outage(db.Model):
+    __tablename__ = 'outages'
+
+    id = db.Column(db.Integer, primary_key=True)
+    site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
+    started_at = db.Column(db.DateTime, nullable=False)
+    # empty when it is still down
+    ended_at = db.Column(db.DateTime)
+    reason = db.Column(db.Text)
+
+    def length(self, now=None):
+        seconds = ((self.ended_at or now or utc_now()) -
+                   self.started_at).total_seconds()
+        minutes = int(seconds // 60)
+        if minutes < 60:
+            return '%d min' % minutes
+        if minutes < 24 * 60:
+            return '%d h %d min' % divmod(minutes, 60)
+        return '%d d %d h' % divmod(minutes // 60, 24)

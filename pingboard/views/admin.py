@@ -1,7 +1,7 @@
 from flask import Blueprint, redirect, render_template, request, url_for
 
 from pingboard import auth, store
-from pingboard.models import INTERVALS, Site, db
+from pingboard.models import INTERVALS, Site
 
 PAGE_SIZE = 100
 
@@ -34,6 +34,7 @@ def site(site_id):
         checks = checks[:PAGE_SIZE]
         older = checks[-1].id
     return render_template('site.html', site=row, checks=checks, older=older,
+                           outages=store.outages(site_id),
                            day=store.uptime(site_id, 1),
                            week=store.uptime(site_id, 7),
                            month=store.uptime(site_id, 30),
@@ -76,8 +77,7 @@ def save_form(title, row):
 @bp.route('/site/<int:site_id>/pause', methods=['POST'])
 def pause(site_id):
     row = Site.query.get_or_404(site_id)
-    row.paused = request.form.get('paused') == '1'
-    db.session.commit()
+    store.pause_site(row, request.form.get('paused') == '1')
     return redirect(url_for('.site', site_id=site_id))
 
 

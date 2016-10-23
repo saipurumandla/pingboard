@@ -11,7 +11,6 @@ from pingboard import alerts, store
 from pingboard.checks import check
 from pingboard.models import utc_now
 
-FAILS_FOR_ALERT = 2
 # seconds between two looks for sites to check
 TICK = 30
 
@@ -38,8 +37,7 @@ def send_alert(mail, site, last):
     if last.ok and site.alerted:
         alerts.site_up(mail, site, last)
         store.set_alerted(site, False)
-    elif (not site.alerted and
-          store.fails_in_row(site.id) >= FAILS_FOR_ALERT):
+    elif not site.alerted and store.open_outage(site.id):
         alerts.site_down(mail, site, last)
         store.set_alerted(site, True)
 
@@ -62,6 +60,7 @@ def run(conf, sites):
         last = store.save_check(site, check(site.url))
         if not last.ok:
             log.warning('%s is down: %s', site.name, last.error)
+        store.save_outage(site, last)
         yield site, last
 
         if mail:

@@ -7,7 +7,7 @@ import mock
 from nose.tools import eq_, assert_raises
 
 from pingboard import store
-from pingboard.models import Check, Site, db
+from pingboard.models import Check, Outage, Site, db
 from tests.base import DbTest
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
@@ -39,11 +39,35 @@ class TestStore(DbTest):
     def test_fails_in_row(self):
         site = self.add('a')
         other = self.add('b')
-        eq_(store.fails_in_row(site.id), 0)
+        eq_(store.fails_in_row(site.id).count(), 0)
         for result, expected in ((DOWN, 1), (DOWN, 2), (OK, 0), (DOWN, 1)):
             store.save_check(site, result)
             store.save_check(other, OK)
-            eq_(store.fails_in_row(site.id), expected)
+            eq_(store.fails_in_row(site.id).count(), expected)
+
+    def test_outage(self):
+        site = self.add('a')
+        outages = []
+        for minute, result in enumerate((OK, DOWN, OK, DOWN, DOWN, DOWN, OK)):
+            last = store.save_check(site, result)
+            last.at = datetime(2016, 10, 23, 10, minute)
+            store.save_outage(site, last)
+            outages.append(len(store.outages(site.id)))
+        eq_(outages, [0, 0, 0, 0, 1, 1, 1])
+        outage = store.outages(site.id)[0]
+        eq_(outage.started_at.minute, 3)
+        eq_(outage.ended_at.minute, 6)
+        eq_(outage.reason, 'timeout')
+        eq_(store.open_outage(site.id), None)
+
+    def test_pause_ends_the_outage(self):
+        site = self.add('a')
+        for _ in range(2):
+            store.save_outage(site, store.save_check(site, DOWN))
+        site.alerted = True
+        store.pause_site(site, True)
+        eq_(store.open_outage(site.id), None)
+        eq_(site.alerted, False)
 
     def test_last_checks_newest_first(self):
         site = self.add('a')
@@ -95,6 +119,16 @@ def test_percent():
     eq_(store.percent(0, 4), 0)
     eq_(store.percent(4, 4), 100)
     eq_(store.percent(99999, 100000), 99.99)
+
+
+def test_outage_length():
+    start = datetime(2016, 10, 23, 10, 0)
+    for end, text in ((datetime(2016, 10, 23, 10, 9, 59), '9 min'),
+                      (datetime(2016, 10, 23, 12, 5), '2 h 5 min'),
+                      (datetime(2016, 10, 25, 11, 0), '2 d 1 h')):
+        eq_(Outage(started_at=start, ended_at=end).length(), text)
+    eq_(Outage(started_at=start).length(datetime(2016, 10, 23, 10, 1)),
+        '1 min')
 
 
 def test_state():
