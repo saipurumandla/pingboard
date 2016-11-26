@@ -60,6 +60,20 @@ class TestStore(DbTest):
         eq_(outage.reason, 'timeout')
         eq_(store.open_outage(site.id), None)
 
+    def test_chart(self):
+        site = self.add('a')
+        for hour, minute, ms in ((10, 1, 100), (10, 5, 200), (10, 20, None),
+                                 (11, 59, 50)):
+            db.session.add(Check(site_id=site.id, ok=ms is not None, ms=ms,
+                                 at=datetime(2016, 11, 26, hour, minute)))
+        data = store.chart(site, datetime(2016, 11, 26, 12, 0))
+        eq_([len(data[k]) for k in ('labels', 'ms', 'failed')], [96] * 3)
+        eq_(data['ms'][-9:], [150, None] + [None] * 5 + [50, None])
+        eq_(data['failed'][-9:], [0, 1] + [0] * 7)
+        site.interval = 60
+        data = store.chart(site, datetime(2016, 11, 26, 12, 0))
+        eq_(data['ms'][-2:], [117, None])
+
     def test_pause_ends_the_outage(self):
         site = self.add('a')
         for _ in range(2):

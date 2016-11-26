@@ -34,6 +34,7 @@ def site(site_id):
         checks = checks[:PAGE_SIZE]
         older = checks[-1].id
     return render_template('site.html', site=row, checks=checks, older=older,
+                           chart=store.chart(row),
                            outages=store.outages(site_id),
                            day=store.uptime(site_id, 1),
                            week=store.uptime(site_id, 7),

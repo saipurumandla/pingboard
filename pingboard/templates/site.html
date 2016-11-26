@@ -13,6 +13,12 @@ checked every {{ site.interval }} min</p>
   <p><button type="submit" name="paused" value="1">Pause</button></p>
   {% endif %}
 </form>
+<h2>Response time, last 24 hours</h2>
+{% if chart.ms|reject('none')|list %}
+<div class="chart"><canvas id="chart" data-chart='{{ chart|tojson }}'></canvas></div>
+{% else %}
+<p>No response times yet.</p>
+{% endif %}
 <h2>Uptime</h2>
 <table>
   <tr><th>Last 24 hours</th><td class="num">{{ day|percent }}</td></tr>
@@ -60,4 +66,8 @@ checked every {{ site.interval }} min</p>
 {% if older %}
 <p><a href="{{ url_for('admin.site', site_id=site.id, before=older) }}">older</a></p>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='Chart.min.js') }}"></script>
+<script src="{{ url_for('static', filename='site.js') }}"></script>
 {% endblock %}
