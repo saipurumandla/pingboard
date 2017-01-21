@@ -13,11 +13,16 @@ checked every {{ site.interval }} min</p>
   <p><button type="submit" name="paused" value="1">Pause</button></p>
   {% endif %}
 </form>
-<h2>Response time, last 24 hours</h2>
+<h2>Response time</h2>
+<p>
+  {% for name in ('day', 'week', 'month') %}
+  {% if name == chart_range %}<strong>{{ name }}</strong>{% else %}<a href="{{ url_for('admin.site', site_id=site.id, range=name) }}">{{ name }}</a>{% endif %}
+  {% endfor %}
+</p>
 {% if chart.ms|reject('none')|list %}
 <div class="chart"><canvas id="chart" data-chart='{{ chart|tojson }}'></canvas></div>
 {% else %}
-<p>No response times yet.</p>
+<p>No response times here.</p>
 {% endif %}
 <h2>Uptime</h2>
 <table>

@@ -111,6 +111,14 @@ class TestPages(DbTest):
         assert 'before=2' in self.client.get('/site/1').data
         assert 'before=' not in self.client.get('/site/1?before=2').data
 
+    def test_chart_range(self):
+        self.login()
+        self.add('shop')
+        for name in ('day', 'week', 'month'):
+            assert '<strong>%s<' % name in self.client.get(
+                '/site/1?range=' + name).data
+        assert '<strong>day<' in self.client.get('/site/1?range=x').data
+
     def test_pause(self):
         self.login()
         self.add('shop')

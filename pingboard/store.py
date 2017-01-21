@@ -164,11 +164,20 @@ def uptime_by_day(site_id, days, today=None):
     return result
 
 
-def chart(site, now=None):
+# name: days, minutes in one step, label
+CHART_RANGES = {
+    'day': (1, 15, '%H:%M'),
+    'week': (7, 120, '%a %H:%M'),
+    'month': (30, 360, '%d %b'),
+}
+
+
+def chart(site, name='day', now=None):
+    days, minutes, label = CHART_RANGES[name]
     # two checks in every step, or the line has false gaps
-    step = max(15, 2 * site.interval) * 60
+    step = max(minutes, 2 * site.interval) * 60
     end = calendar.timegm((now or utc_now()).timetuple()) // step
-    start = end - 24 * 3600 // step + 1
+    start = end - days * 24 * 3600 // step + 1
     slot = cast(func.strftime('%s', Check.at), Integer) / step
     rows = db.session.query(
         slot, func.avg(Check.ms), func.count() - ok_count).filter(
@@ -179,7 +188,7 @@ def chart(site, now=None):
     for n in range(start, end + 1):
         _, ms, failed = values.get(n, (n, None, 0))
         data['labels'].append(
-            datetime.fromtimestamp(n * step).strftime('%H:%M'))
+            datetime.fromtimestamp(n * step).strftime(label))
         data['ms'].append(None if ms is None else int(round(ms)))
         data['failed'].append(failed)
     return data

@@ -66,13 +66,17 @@ class TestStore(DbTest):
                                  (11, 59, 50)):
             db.session.add(Check(site_id=site.id, ok=ms is not None, ms=ms,
                                  at=datetime(2016, 11, 26, hour, minute)))
-        data = store.chart(site, datetime(2016, 11, 26, 12, 0))
+        data = store.chart(site, now=datetime(2016, 11, 26, 12, 0))
         eq_([len(data[k]) for k in ('labels', 'ms', 'failed')], [96] * 3)
         eq_(data['ms'][-9:], [150, None] + [None] * 5 + [50, None])
         eq_(data['failed'][-9:], [0, 1] + [0] * 7)
         site.interval = 60
-        data = store.chart(site, datetime(2016, 11, 26, 12, 0))
+        data = store.chart(site, now=datetime(2016, 11, 26, 12, 0))
         eq_(data['ms'][-2:], [117, None])
+        for name, steps in (('week', 84), ('month', 120)):
+            data = store.chart(site, name, datetime(2016, 11, 26, 12, 0))
+            eq_(len(data['ms']), steps)
+            eq_(sum(data['failed']), 1)
 
     def test_pause_ends_the_outage(self):
         site = self.add('a')

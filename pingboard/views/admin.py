@@ -33,8 +33,12 @@ def site(site_id):
     if len(checks) > PAGE_SIZE:
         checks = checks[:PAGE_SIZE]
         older = checks[-1].id
+    chart_range = request.args.get('range')
+    if chart_range not in store.CHART_RANGES:
+        chart_range = 'day'
     return render_template('site.html', site=row, checks=checks, older=older,
-                           chart=store.chart(row),
+                           chart=store.chart(row, chart_range),
+                           chart_range=chart_range,
                            outages=store.outages(site_id),
                            day=store.uptime(site_id, 1),
                            week=store.uptime(site_id, 7),
