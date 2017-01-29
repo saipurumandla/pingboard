@@ -22,6 +22,7 @@ class Site(db.Model):
     paused = db.Column(db.Boolean, nullable=False, default=False)
     public = db.Column(db.Boolean, nullable=False, default=False)
     interval = db.Column(db.Integer, nullable=False, default=5)
+    expect_text = db.Column(db.String(200))
 
     def state(self, last, now=None):
         if self.paused:

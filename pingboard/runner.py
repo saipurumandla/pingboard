@@ -57,7 +57,7 @@ def run(conf, sites):
     log = current_app.logger
     mail = conf.get('mail')
     for site in sites:
-        last = store.save_check(site, check(site.url))
+        last = store.save_check(site, check(site.url, site.expect_text))
         if not last.ok:
             log.warning('%s is down: %s', site.name, last.error)
         store.save_outage(site, last)

@@ -59,18 +59,21 @@ def edit(site_id):
 def save_form(title, row):
     error = None
     form = {'name': row.name, 'url': row.url, 'public': row.public,
-            'interval': row.interval or 5}
+            'interval': row.interval or 5,
+            'expect_text': row.expect_text or ''}
     if request.method == 'POST':
         form = {'name': request.form.get('name', ''),
                 'url': request.form.get('url', ''),
                 'public': 'public' in request.form,
-                'interval': request.form.get('interval', type=int)}
+                'interval': request.form.get('interval', type=int),
+                'expect_text': request.form.get('expect_text', '').strip()}
         try:
             row.name, row.url = store.clean_site(form['name'], form['url'])
             if form['interval'] not in INTERVALS:
                 raise ValueError('choose an interval from the list')
             row.public = form['public']
             row.interval = form['interval']
+            row.expect_text = form['expect_text'][:200] or None
             store.save_site(row)
             return redirect(url_for('.site', site_id=row.id))
         except ValueError as e:

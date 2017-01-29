@@ -68,13 +68,15 @@ class TestPages(DbTest):
     def test_add_and_edit(self):
         self.login()
         r = self.post('/add', name=u'café', url='http://a/', public=1,
-                      interval=15)
+                      interval=15, expect_text='buy')
+        eq_(Site.query.get(1).expect_text, 'buy')
         assert r.headers['Location'].endswith('/site/1')
         self.post('/site/1/edit', name=u'café', url='http://b/',
                   interval=60)
         row = Site.query.get(1)
         eq_((row.name, row.url, row.public, row.interval),
             (u'café', 'http://b/', False, 60))
+        eq_(row.expect_text, None)
 
     def test_bad_site(self):
         self.login()
