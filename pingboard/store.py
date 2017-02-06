@@ -27,6 +27,18 @@ def clean_site(name, url):
     return name, url
 
 
+def clean_codes(text):
+    codes = [code.strip() for code in text.split(',') if code.strip()]
+    if not codes:
+        return '200'
+    for code in codes:
+        if not code.isdigit() or not 100 <= int(code) <= 599:
+            raise ValueError('status codes must be like 200, 401')
+    if len(codes) > 10:
+        raise ValueError('too many status codes')
+    return ', '.join(codes)
+
+
 def save_site(site):
     db.session.add(site)
     try:

@@ -12,17 +12,19 @@ MAX_BODY = 512 * 1024
 USER_AGENT = 'pingboard/0.1'
 
 
-def check(url, expect_text=None):
+def check(url, expect_text=None, ok_codes=(200,)):
     result = {'ok': False, 'status_code': None, 'ms': None, 'error': None}
     headers = {'User-Agent': USER_AGENT}
+    # a redirect is followed, but not when it is the expected answer
+    follow = not any(300 <= code < 400 for code in ok_codes)
     start = time.time()
     try:
         # stream=True so a big page is not downloaded
         with closing(requests.get(url, headers=headers, timeout=TIMEOUT,
-                                  stream=True)) as r:
+                                  allow_redirects=follow, stream=True)) as r:
             result['ms'] = int((time.time() - start) * 1000)
             result['status_code'] = r.status_code
-            if r.status_code != 200:
+            if r.status_code not in ok_codes:
                 result['error'] = 'status %d' % r.status_code
             elif expect_text and expect_text not in read_text(r):
                 result['error'] = 'text not found'

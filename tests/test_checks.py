@@ -52,6 +52,17 @@ def test_slow_body_is_timeout():
             eq_(checks.check('http://a/', 'x')['error'], 'timeout')
 
 
+def test_other_status_codes():
+    for status, codes, ok in ((401, [200, 401], True), (200, [401], False),
+                              (500, [200, 401], False)):
+        with get_returns(status) as get:
+            eq_(checks.check('http://a/', ok_codes=codes)['ok'], ok)
+        eq_(get.call_args[1]['allow_redirects'], True)
+    with get_returns(301) as get:
+        eq_(checks.check('http://a/', ok_codes=[301])['ok'], True)
+    eq_(get.call_args[1]['allow_redirects'], False)
+
+
 def test_500_is_down():
     with get_returns(500):
         result = checks.check('http://a/')

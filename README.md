@@ -62,7 +62,8 @@ as public, never the url or the error.
 ## How it works
 
 - A site is ok when it answers with status 200 in 10 seconds. Redirects are
-  followed.
+  followed. You can choose other status codes, and a text that must be in the
+  page.
 - Every site has its own interval, from 1 minute to 1 hour.
 - You get one mail after two failed checks in a row, and one mail when the site
   is back.

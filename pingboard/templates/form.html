@@ -9,6 +9,9 @@
   <input id="name" type="text" name="name" maxlength="100" required value="{{ site.name }}"></p>
   <p><label for="url">Url</label><br>
   <input id="url" name="url" type="url" maxlength="500" required value="{{ site.url }}" placeholder="http://"></p>
+  <p><label for="expect_status">Status codes that are ok</label><br>
+  <input id="expect_status" name="expect_status" type="text" maxlength="50" value="{{ site.expect_status }}"><br>
+  <span class="note">For example 200, 401. Redirects are followed, but not when a code like 301 is in the list.</span></p>
   <p><label for="expect_text">Text that must be in the page</label><br>
   <input id="expect_text" name="expect_text" type="text" maxlength="200" value="{{ site.expect_text }}"><br>
   <span class="note">Can be empty. Only the first 512 KB are read.</span></p>

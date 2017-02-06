@@ -23,6 +23,7 @@ class Site(db.Model):
     public = db.Column(db.Boolean, nullable=False, default=False)
     interval = db.Column(db.Integer, nullable=False, default=5)
     expect_text = db.Column(db.String(200))
+    expect_status = db.Column(db.String(50), nullable=False, default='200')
 
     def state(self, last, now=None):
         if self.paused:
@@ -32,6 +33,9 @@ class Site(db.Model):
         if last is None or (now or utc_now()) - last.at > too_old:
             return 'unknown'
         return 'up' if last.ok else 'down'
+
+    def ok_codes(self):
+        return [int(code) for code in self.expect_status.split(',')]
 
 
 class Check(db.Model):

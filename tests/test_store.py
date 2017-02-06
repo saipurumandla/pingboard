@@ -124,6 +124,13 @@ def test_clean_site():
         assert_raises(ValueError, store.clean_site, name, url)
 
 
+def test_clean_codes():
+    eq_(store.clean_codes(''), '200')
+    eq_(store.clean_codes(' 200,401 ,'), '200, 401')
+    for text in ('abc', '20', '-200', '200 401', '600', '9' * 40):
+        assert_raises(ValueError, store.clean_codes, text)
+
+
 def test_to_local():
     with mock.patch.dict(os.environ, TZ='Asia/Tokyo'):
         time.tzset()
