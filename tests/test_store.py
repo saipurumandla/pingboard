@@ -82,10 +82,8 @@ class TestStore(DbTest):
         site = self.add('a')
         for _ in range(2):
             store.save_outage(site, store.save_check(site, DOWN))
-        site.alerted = True
         store.pause_site(site, True)
         eq_(store.open_outage(site.id), None)
-        eq_(site.alerted, False)
 
     def test_last_checks_newest_first(self):
         site = self.add('a')

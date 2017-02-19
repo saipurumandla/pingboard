@@ -17,3 +17,7 @@ mail:
   from: ping@example.com
   to:
     - you@example.com
+
+# remove this part if you dont use slack
+slack:
+  webhook: https://hooks.slack.com/services/...

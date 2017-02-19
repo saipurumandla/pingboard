@@ -26,6 +26,8 @@ def load_config(path):
     data = read_yaml(path)
     if data.get('mail') is not None:
         check_mail(data['mail'])
+    if data.get('slack') is not None:
+        check_slack(data['slack'])
     return data
 
 
@@ -38,6 +40,12 @@ def check_mail(mail):
         raise ConfigError('mail: needs from and to')
     if mail.get('user') and not mail.get('password'):
         raise ConfigError('mail: user is set but password is missing')
+
+
+def check_slack(slack):
+    webhook = slack.get('webhook') if isinstance(slack, dict) else None
+    if not isinstance(webhook, basestring) or not webhook.startswith('http'):
+        raise ConfigError('slack: webhook must be an url')
 
 
 def load_sites(path):

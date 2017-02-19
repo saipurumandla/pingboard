@@ -18,7 +18,6 @@ class Site(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False, unique=True)
     url = db.Column(db.String(500), nullable=False)
-    alerted = db.Column(db.Boolean, nullable=False, default=False)
     paused = db.Column(db.Boolean, nullable=False, default=False)
     public = db.Column(db.Boolean, nullable=False, default=False)
     interval = db.Column(db.Integer, nullable=False, default=5)
@@ -70,3 +69,16 @@ class Outage(db.Model):
         if minutes < 24 * 60:
             return '%d h %d min' % divmod(minutes, 60)
         return '%d d %d h' % divmod(minutes // 60, 24)
+
+
+class SentAlert(db.Model):
+    __tablename__ = 'sent_alerts'
+    __table_args__ = (db.UniqueConstraint('outage_id', 'channel', 'kind'),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    outage_id = db.Column(db.Integer, db.ForeignKey('outages.id'),
+                          nullable=False)
+    channel = db.Column(db.String(20), nullable=False)
+    # down or up
+    kind = db.Column(db.String(10), nullable=False)
+    sent_at = db.Column(db.DateTime, nullable=False, default=utc_now)

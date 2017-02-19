@@ -1,0 +1,2 @@
+class AlertError(Exception):
+    pass

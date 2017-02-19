@@ -1,6 +1,7 @@
 # pingboard
 
-Checks if your sites are up and sends an email when one goes down.
+Checks if your sites are up and sends an email or a Slack message when one
+goes down.
 
 It is a small Flask app that checks the sites and saves the results
 in a SQLite file.
@@ -21,7 +22,8 @@ Needs Python 2.7.
 The last command makes the database. Run it again after every update.
 
 Edit `config.yaml` and put your mail server there. The file has a password, so
-it is not in git. Without the `mail` part no mail is sent.
+it is not in git. Without the `mail` part no mail is sent. For Slack make an
+incoming webhook and put the url in the `slack` part.
 
 Sites are in the database. Write them in a yaml file and import it:
 
@@ -65,10 +67,10 @@ as public, never the url or the error.
   followed. You can choose other status codes, and a text that must be in the
   page.
 - Every site has its own interval, from 1 minute to 1 hour.
-- You get one mail after two failed checks in a row, and one mail when the site
-  is back.
-- If the mail server is down, the check is still saved and the mail is sent on
-  a later run.
+- You get one alert after two failed checks in a row, and one when the site is
+  back. Alerts go to mail and Slack, what you have in `config.yaml`.
+- If the mail server or Slack is down, the check is still saved and the alert is
+  sent on a later run.
 - Errors are printed on stderr. Times in the log, the mails and the database are
   UTC.
 - The checks run inside the web process. With more workers only one of them does

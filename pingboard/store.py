@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import Integer, cast, func
 from sqlalchemy.exc import IntegrityError
 
-from pingboard.models import Check, Outage, Site, db, utc_now
+from pingboard.models import Check, Outage, SentAlert, Site, db, utc_now
 
 FAILS_FOR_OUTAGE = 2
 
@@ -113,12 +113,27 @@ def pause_site(site, paused):
         outage = open_outage(site.id)
         if outage:
             outage.ended_at = utc_now()
-        site.alerted = False
+            # it is not really back, so no alert for that
+            for alert in SentAlert.query.filter_by(outage_id=outage.id):
+                db.session.add(SentAlert(outage_id=outage.id, kind='up',
+                                         channel=alert.channel))
     db.session.commit()
 
 
-def set_alerted(site, value):
-    site.alerted = value
+def alerts_to_send(site_id, channel):
+    result = []
+    for outage in reversed(outages(site_id, limit=5)):
+        sent = [a.kind for a in SentAlert.query.filter_by(
+            outage_id=outage.id, channel=channel)]
+        if outage.ended_at is None and 'down' not in sent:
+            result.append((outage, 'down'))
+        elif outage.ended_at and 'down' in sent and 'up' not in sent:
+            result.append((outage, 'up'))
+    return result
+
+
+def save_sent(outage, channel, kind):
+    db.session.add(SentAlert(outage_id=outage.id, channel=channel, kind=kind))
     db.session.commit()
 
 

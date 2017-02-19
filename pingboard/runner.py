@@ -1,7 +1,5 @@
 import fcntl
 import logging
-import smtplib
-import socket
 import time
 from datetime import timedelta
 
@@ -33,15 +31,6 @@ def lock(path):
     return f
 
 
-def send_alert(mail, site, last):
-    if last.ok and site.alerted:
-        alerts.site_up(mail, site, last)
-        store.set_alerted(site, False)
-    elif not site.alerted and store.open_outage(site.id):
-        alerts.site_down(mail, site, last)
-        store.set_alerted(site, True)
-
-
 def due_sites(now=None):
     now = now or utc_now()
     for site, last in store.current_status():
@@ -54,20 +43,12 @@ def due_sites(now=None):
 
 
 def run(conf, sites):
-    log = current_app.logger
-    mail = conf.get('mail')
+    broken = set()
     for site in sites:
         last = store.save_check(site, check(site.url, site.expect_text,
                                              site.ok_codes()))
         if not last.ok:
-            log.warning('%s is down: %s', site.name, last.error)
+            current_app.logger.warning('%s is down: %s', site.name, last.error)
         store.save_outage(site, last)
         yield site, last
-
-        if mail:
-            try:
-                send_alert(mail, site, last)
-            except (smtplib.SMTPException, socket.error) as e:
-                log.error('mail not sent: %s', e)
-                # skip mail for the rest, next run will try again
-                mail = None
+        alerts.notify(conf, site, broken)
