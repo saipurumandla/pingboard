@@ -69,6 +69,7 @@ as public, never the url or the error.
 - Every site has its own interval, from 1 minute to 1 hour.
 - You get one alert after two failed checks in a row, and one when the site is
   back. Alerts go to mail and Slack, what you have in `config.yaml`.
+  Every site can switch them off.
 - If the mail server or Slack is down, the check is still saved and the alert is
   sent on a later run.
 - Errors are printed on stderr. Times in the log, the mails and the database are

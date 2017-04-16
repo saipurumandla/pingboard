@@ -61,14 +61,19 @@ def save_form(title, row):
     form = {'name': row.name, 'url': row.url, 'public': row.public,
             'interval': row.interval or 5,
             'expect_text': row.expect_text or '',
-            'expect_status': row.expect_status or '200'}
+            'expect_status': row.expect_status or '200',
+            # new site has None here until it is saved
+            'alert_mail': row.alert_mail is not False,
+            'alert_slack': row.alert_slack is not False}
     if request.method == 'POST':
         form = {'name': request.form.get('name', ''),
                 'url': request.form.get('url', ''),
                 'public': 'public' in request.form,
                 'interval': request.form.get('interval', type=int),
                 'expect_text': request.form.get('expect_text', '').strip(),
-                'expect_status': request.form.get('expect_status', '')}
+                'expect_status': request.form.get('expect_status', ''),
+                'alert_mail': 'alert_mail' in request.form,
+                'alert_slack': 'alert_slack' in request.form}
         try:
             row.name, row.url = store.clean_site(form['name'], form['url'])
             if form['interval'] not in INTERVALS:
@@ -76,6 +81,8 @@ def save_form(title, row):
             row.expect_status = store.clean_codes(form['expect_status'])
             row.public = form['public']
             row.interval = form['interval']
+            row.alert_mail = form['alert_mail']
+            row.alert_slack = form['alert_slack']
             row.expect_text = form['expect_text'][:200] or None
             store.save_site(row)
             return redirect(url_for('.site', site_id=row.id))

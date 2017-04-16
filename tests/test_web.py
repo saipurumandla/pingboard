@@ -72,11 +72,12 @@ class TestPages(DbTest):
         eq_(Site.query.get(1).expect_text, 'buy')
         assert r.headers['Location'].endswith('/site/1')
         self.post('/site/1/edit', name=u'café', url='http://b/',
-                  interval=60)
+                  interval=60, alert_slack=1)
         row = Site.query.get(1)
         eq_((row.name, row.url, row.public, row.interval),
             (u'café', 'http://b/', False, 60))
         eq_(row.expect_text, None)
+        eq_((row.alert_mail, row.alert_slack), (False, True))
 
     def test_bad_site(self):
         self.login()

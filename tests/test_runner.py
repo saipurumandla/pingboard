@@ -62,6 +62,11 @@ class TestAlerts(DbTest):
         eq_(self.run(DOWN, DOWN, mail='down'), ['slack a is down'])
         eq_(self.run(DOWN), ['mail a is down'])
 
+    def test_site_chooses_its_alerts(self):
+        self.conf['slack'] = {'webhook': 'http://slack/'}
+        Site.query.first().alert_mail = False
+        eq_(self.run(DOWN, DOWN), ['slack a is down'])
+
     def test_no_mail_config(self):
         self.conf.clear()
         eq_(self.run(DOWN, DOWN), [])

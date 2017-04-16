@@ -21,6 +21,9 @@
     <option value="{{ n }}"{% if n == site.interval %} selected{% endif %}>{{ n }} min</option>
     {% endfor %}
   </select></p>
+  <p>Send alerts to<br>
+  <label><input type="checkbox" name="alert_mail" value="1"{% if site.alert_mail %} checked{% endif %}> mail</label><br>
+  <label><input type="checkbox" name="alert_slack" value="1"{% if site.alert_slack %} checked{% endif %}> Slack</label></p>
   <p><label><input type="checkbox" name="public" value="1"{% if site.public %} checked{% endif %}>
   Show name and state on the public status page</label></p>
   <p><button type="submit">Save</button></p>

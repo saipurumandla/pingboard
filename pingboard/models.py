@@ -23,6 +23,8 @@ class Site(db.Model):
     interval = db.Column(db.Integer, nullable=False, default=5)
     expect_text = db.Column(db.String(200))
     expect_status = db.Column(db.String(50), nullable=False, default='200')
+    alert_mail = db.Column(db.Boolean, nullable=False, default=True)
+    alert_slack = db.Column(db.Boolean, nullable=False, default=True)
 
     def state(self, last, now=None):
         if self.paused:

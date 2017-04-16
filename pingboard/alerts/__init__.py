@@ -11,6 +11,8 @@ def notify(conf, site, broken):
     for channel, module in CHANNELS:
         if not conf.get(channel) or channel in broken:
             continue
+        if not getattr(site, 'alert_' + channel):
+            continue
         for outage, kind in store.alerts_to_send(site.id, channel):
             try:
                 module.send(conf[channel], subject(site, kind),
