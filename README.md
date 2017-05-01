@@ -70,6 +70,8 @@ as public, never the url or the error.
 - You get one alert after two failed checks in a row, and one when the site is
   back. Alerts go to mail and Slack, what you have in `config.yaml`.
   Every site can switch them off.
+- In maintenance a site is checked but sends no alerts. If it is still down at the
+  end, the alert goes out then.
 - If the mail server or Slack is down, the check is still saved and the alert is
   sent on a later run.
 - Errors are printed on stderr. Times in the log, the mails and the database are

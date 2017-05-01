@@ -130,6 +130,17 @@ class TestPages(DbTest):
         self.post('/site/1/pause', paused=0)
         eq_(len(store.active_sites()), 1)
 
+    def test_maintenance(self):
+        self.login()
+        site = self.add('shop', public=True)
+        store.save_check(site, DOWN)
+        self.post('/site/1/maintenance', hours=2)
+        assert 'Maintenance until' in self.client.get('/site/1').data
+        assert 'maintenance</td>' in self.client.get('/status').data
+        self.post('/site/1/maintenance', hours=0)
+        assert 'down</td>' in self.client.get('/status').data
+        eq_(self.post('/site/1/maintenance', hours=9999).status_code, 400)
+
     def test_not_found(self):
         self.login()
         for url in ('/site/9', '/site/9/edit', '/nope'):

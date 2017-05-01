@@ -8,6 +8,9 @@ CHANNELS = (('mail', mail), ('slack', slack))
 
 
 def notify(conf, site, broken):
+    # still down after maintenance, then the alert goes out
+    if site.in_maintenance():
+        return
     for channel, module in CHANNELS:
         if not conf.get(channel) or channel in broken:
             continue

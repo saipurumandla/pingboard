@@ -14,6 +14,19 @@ checked every {{ site.interval }} min{% if site.expect_status != '200' %}, ok is
   <p><button type="submit" name="paused" value="1">Pause</button></p>
   {% endif %}
 </form>
+<form method="post" action="{{ url_for('admin.maintenance', site_id=site.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  {% if site.in_maintenance() %}
+  <p>Maintenance until {{ site.quiet_until|local }}, no alerts.
+  <button type="submit" name="hours" value="0">End it now</button></p>
+  {% else %}
+  <p><label>Maintenance for
+  <select name="hours">
+    {% for n in hours %}<option value="{{ n }}">{{ n }} h</option>{% endfor %}
+  </select></label>
+  <button type="submit">Start</button></p>
+  {% endif %}
+</form>
 <h2>Response time</h2>
 <p>
   {% for name in ('day', 'week', 'month') %}

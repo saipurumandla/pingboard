@@ -1,9 +1,13 @@
-from flask import Blueprint, redirect, render_template, request, url_for
+from datetime import timedelta
+
+from flask import (Blueprint, abort, redirect, render_template, request,
+                   url_for)
 
 from pingboard import auth, store
-from pingboard.models import INTERVALS, Site
+from pingboard.models import INTERVALS, Site, db, utc_now
 
 PAGE_SIZE = 100
+MAINTENANCE_HOURS = (1, 2, 4, 8, 24)
 
 bp = Blueprint('admin', __name__)
 bp.before_request(auth.need_login)
@@ -37,6 +41,7 @@ def site(site_id):
     if chart_range not in store.CHART_RANGES:
         chart_range = 'day'
     return render_template('site.html', site=row, checks=checks, older=older,
+                           hours=MAINTENANCE_HOURS,
                            chart=store.chart(row, chart_range),
                            chart_range=chart_range,
                            outages=store.outages(site_id),
@@ -96,6 +101,17 @@ def save_form(title, row):
 def pause(site_id):
     row = Site.query.get_or_404(site_id)
     store.pause_site(row, request.form.get('paused') == '1')
+    return redirect(url_for('.site', site_id=site_id))
+
+
+@bp.route('/site/<int:site_id>/maintenance', methods=['POST'])
+def maintenance(site_id):
+    row = Site.query.get_or_404(site_id)
+    hours = request.form.get('hours', type=int)
+    if hours not in MAINTENANCE_HOURS and hours != 0:
+        abort(400)
+    row.quiet_until = utc_now() + timedelta(hours=hours) if hours else None
+    db.session.commit()
     return redirect(url_for('.site', site_id=site_id))
 
 

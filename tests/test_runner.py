@@ -8,7 +8,7 @@ from nose.tools import eq_
 
 from pingboard import runner, store
 from pingboard.alerts.error import AlertError
-from pingboard.models import Check, Site, db
+from pingboard.models import Check, Site, db, utc_now
 from tests.base import DbTest
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
@@ -66,6 +66,13 @@ class TestAlerts(DbTest):
         self.conf['slack'] = {'webhook': 'http://slack/'}
         Site.query.first().alert_mail = False
         eq_(self.run(DOWN, DOWN), ['slack a is down'])
+
+    def test_no_alerts_in_maintenance(self):
+        site = Site.query.first()
+        site.quiet_until = utc_now() + timedelta(hours=1)
+        eq_(self.run(DOWN, DOWN, OK, DOWN, DOWN), [])
+        site.quiet_until = utc_now() - timedelta(seconds=1)
+        eq_(self.run(DOWN, OK), ['a is down', 'a is back'])
 
     def test_no_mail_config(self):
         self.conf.clear()

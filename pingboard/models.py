@@ -25,6 +25,8 @@ class Site(db.Model):
     expect_status = db.Column(db.String(50), nullable=False, default='200')
     alert_mail = db.Column(db.Boolean, nullable=False, default=True)
     alert_slack = db.Column(db.Boolean, nullable=False, default=True)
+    # end of maintenance
+    quiet_until = db.Column(db.DateTime)
 
     def state(self, last, now=None):
         if self.paused:
@@ -33,7 +35,12 @@ class Site(db.Model):
         too_old = timedelta(minutes=2 * self.interval + 10)
         if last is None or (now or utc_now()) - last.at > too_old:
             return 'unknown'
+        if not last.ok and self.in_maintenance(now):
+            return 'maintenance'
         return 'up' if last.ok else 'down'
+
+    def in_maintenance(self, now=None):
+        return bool(self.quiet_until and self.quiet_until > (now or utc_now()))
 
     def ok_codes(self):
         return [int(code) for code in self.expect_status.split(',')]

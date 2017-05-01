@@ -13,6 +13,8 @@
     <p class="banner banner-down">Some sites are down</p>
     {% elif 'unknown' in states %}
     <p class="banner banner-unknown">Some states are not known</p>
+    {% elif 'maintenance' in states %}
+    <p class="banner banner-unknown">Maintenance, some sites can be down</p>
     {% elif 'up' in states %}
     <p class="banner banner-up">All sites are up</p>
     {% else %}

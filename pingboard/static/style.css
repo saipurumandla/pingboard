@@ -42,7 +42,7 @@ th:last-child, td:last-child { padding-right: 0; }
 
 .up { color: #24752f; }
 .down { color: #b3261e; font-weight: bold; }
-.unknown, .paused { color: #666; }
+.unknown, .paused, .maintenance { color: #666; }
 
 .banner { margin: 0 0 20px; padding: 14px 16px; color: #fff; font-size: 20px; }
 .banner-up { background: #2d7d38; }
