@@ -135,11 +135,14 @@ class TestPages(DbTest):
         site = self.add('shop', public=True)
         store.save_check(site, DOWN)
         self.post('/site/1/maintenance', hours=2)
-        assert 'Maintenance until' in self.client.get('/site/1').data
+        assert 'In maintenance now' in self.client.get('/site/1').data
         assert 'maintenance</td>' in self.client.get('/status').data
-        self.post('/site/1/maintenance', hours=0)
+        self.post('/maintenance/1/end')
         assert 'down</td>' in self.client.get('/status').data
+        assert 'already over' in self.post('/site/1/maintenance', hours=2,
+                                           start='2001-01-01 10:00').data
         eq_(self.post('/site/1/maintenance', hours=9999).status_code, 400)
+        eq_(self.post('/maintenance/9/end').status_code, 404)
 
     def test_not_found(self):
         self.login()

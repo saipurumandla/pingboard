@@ -1,10 +1,8 @@
-from datetime import timedelta
-
 from flask import (Blueprint, abort, redirect, render_template, request,
                    url_for)
 
 from pingboard import auth, store
-from pingboard.models import INTERVALS, Site, db, utc_now
+from pingboard.models import INTERVALS, Maintenance, Site, db, utc_now
 
 PAGE_SIZE = 100
 MAINTENANCE_HOURS = (1, 2, 4, 8, 24)
@@ -41,7 +39,6 @@ def site(site_id):
     if chart_range not in store.CHART_RANGES:
         chart_range = 'day'
     return render_template('site.html', site=row, checks=checks, older=older,
-                           hours=MAINTENANCE_HOURS,
                            chart=store.chart(row, chart_range),
                            chart_range=chart_range,
                            outages=store.outages(site_id),
@@ -104,15 +101,33 @@ def pause(site_id):
     return redirect(url_for('.site', site_id=site_id))
 
 
-@bp.route('/site/<int:site_id>/maintenance', methods=['POST'])
+@bp.route('/site/<int:site_id>/maintenance', methods=['GET', 'POST'])
 def maintenance(site_id):
     row = Site.query.get_or_404(site_id)
-    hours = request.form.get('hours', type=int)
-    if hours not in MAINTENANCE_HOURS and hours != 0:
-        abort(400)
-    row.quiet_until = utc_now() + timedelta(hours=hours) if hours else None
+    error = None
+    if request.method == 'POST':
+        hours = request.form.get('hours', type=int)
+        if hours not in MAINTENANCE_HOURS:
+            abort(400)
+        try:
+            store.plan_maintenance(site_id, request.form.get('start', ''),
+                                   hours)
+            return redirect(url_for('.maintenance', site_id=site_id))
+        except ValueError as e:
+            error = e
+    return render_template('maintenance.html', site=row, error=error,
+                           hours=MAINTENANCE_HOURS,
+                           plans=store.next_maintenance(site_id),
+                           now=utc_now(), start=request.form.get('start', ''))
+
+
+@bp.route('/maintenance/<int:plan_id>/end', methods=['POST'])
+def end_maintenance(plan_id):
+    plan = Maintenance.query.get_or_404(plan_id)
+    site_id = plan.site_id
+    db.session.delete(plan)
     db.session.commit()
-    return redirect(url_for('.site', site_id=site_id))
+    return redirect(url_for('.maintenance', site_id=site_id))
 
 
 @bp.route('/logout', methods=['POST'])

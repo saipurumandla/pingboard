@@ -25,8 +25,6 @@ class Site(db.Model):
     expect_status = db.Column(db.String(50), nullable=False, default='200')
     alert_mail = db.Column(db.Boolean, nullable=False, default=True)
     alert_slack = db.Column(db.Boolean, nullable=False, default=True)
-    # end of maintenance
-    quiet_until = db.Column(db.DateTime)
 
     def state(self, last, now=None):
         if self.paused:
@@ -40,7 +38,10 @@ class Site(db.Model):
         return 'up' if last.ok else 'down'
 
     def in_maintenance(self, now=None):
-        return bool(self.quiet_until and self.quiet_until > (now or utc_now()))
+        now = now or utc_now()
+        return Maintenance.query.filter(
+            Maintenance.site_id == self.id, Maintenance.starts_at <= now,
+            Maintenance.ends_at > now).count() > 0
 
     def ok_codes(self):
         return [int(code) for code in self.expect_status.split(',')]
@@ -91,3 +92,12 @@ class SentAlert(db.Model):
     # down or up
     kind = db.Column(db.String(10), nullable=False)
     sent_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+
+class Maintenance(db.Model):
+    __tablename__ = 'maintenance'
+
+    id = db.Column(db.Integer, primary_key=True)
+    site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
+    starts_at = db.Column(db.DateTime, nullable=False)
+    ends_at = db.Column(db.DateTime, nullable=False)

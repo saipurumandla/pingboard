@@ -1,7 +1,7 @@
 # coding: utf-8
 import os
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import mock
 from nose.tools import eq_, assert_raises
@@ -113,6 +113,36 @@ class TestStore(DbTest):
             [('2015-05-10', None), ('2015-05-09', None),
              ('2015-05-08', 100)])
 
+    def test_state(self):
+        now = datetime(2015, 12, 20, 12, 0)
+        site = Site(paused=False, interval=5)
+        at = datetime(2015, 12, 20, 11, 55)
+        eq_(site.state(Check(ok=True, at=at), now), 'up')
+        eq_(site.state(Check(ok=False, at=at), now), 'down')
+        eq_(site.state(None, now), 'unknown')
+        eq_(site.state(Check(ok=True, at=datetime(2015, 12, 20, 10, 0)), now),
+            'unknown')
+        site.interval = 60
+        eq_(site.state(Check(ok=True, at=datetime(2015, 12, 20, 10, 0)), now),
+            'up')
+        eq_(Site(paused=True).state(Check(ok=True, at=at), now), 'paused')
+
+    def test_maintenance(self):
+        site = self.add('a')
+        store.plan_maintenance(site.id, '2030-05-16T22:00', 2)
+        plan, = store.next_maintenance(site.id)
+        eq_(str(store.to_local(plan.starts_at)), '2030-05-16 22:00:00')
+        eq_(plan.ends_at - plan.starts_at, timedelta(hours=2))
+        for minutes, expected in ((-1, False), (0, True), (119, True),
+                                  (120, False)):
+            now = plan.starts_at + timedelta(minutes=minutes)
+            eq_(site.in_maintenance(now), expected)
+        last = Check(ok=False, at=plan.starts_at)
+        eq_(site.state(last, plan.starts_at), 'maintenance')
+        for start in ('tomorrow', '2001-01-01 10:00', '0001-01-01 00:00'):
+            assert_raises(ValueError, store.plan_maintenance, site.id, start,
+                          1)
+
 
 def test_clean_site():
     eq_(store.clean_site(' a\n b ', ' HTTP://a/ '), ('a b', 'HTTP://a/'))
@@ -152,18 +182,3 @@ def test_outage_length():
         eq_(Outage(started_at=start, ended_at=end).length(), text)
     eq_(Outage(started_at=start).length(datetime(2016, 10, 23, 10, 1)),
         '1 min')
-
-
-def test_state():
-    now = datetime(2015, 12, 20, 12, 0)
-    site = Site(paused=False, interval=5)
-    at = datetime(2015, 12, 20, 11, 55)
-    eq_(site.state(Check(ok=True, at=at), now), 'up')
-    eq_(site.state(Check(ok=False, at=at), now), 'down')
-    eq_(site.state(None, now), 'unknown')
-    eq_(site.state(Check(ok=True, at=datetime(2015, 12, 20, 10, 0)), now),
-        'unknown')
-    site.interval = 60
-    eq_(site.state(Check(ok=True, at=datetime(2015, 12, 20, 10, 0)), now),
-        'up')
-    eq_(Site(paused=True).state(Check(ok=True, at=at), now), 'paused')

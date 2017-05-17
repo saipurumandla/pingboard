@@ -1,16 +1,22 @@
 import calendar
+import time
 from datetime import datetime, timedelta
 
 from sqlalchemy import Integer, cast, func
 from sqlalchemy.exc import IntegrityError
 
-from pingboard.models import Check, Outage, SentAlert, Site, db, utc_now
+from pingboard.models import (Check, Maintenance, Outage, SentAlert, Site, db,
+                              utc_now)
 
 FAILS_FOR_OUTAGE = 2
 
 
 def to_local(at):
     return datetime.fromtimestamp(calendar.timegm(at.timetuple()))
+
+
+def to_utc(local):
+    return datetime.utcfromtimestamp(time.mktime(local.timetuple()))
 
 
 def clean_site(name, url):
@@ -135,6 +141,29 @@ def alerts_to_send(site_id, channel):
 def save_sent(outage, channel, kind):
     db.session.add(SentAlert(outage_id=outage.id, channel=channel, kind=kind))
     db.session.commit()
+
+
+def plan_maintenance(site_id, start, hours):
+    # start is local time, empty means now
+    starts_at = utc_now()
+    if start:
+        try:
+            starts_at = to_utc(datetime.strptime(start.replace('T', ' ')[:16],
+                                                 '%Y-%m-%d %H:%M'))
+        except (ValueError, OverflowError):
+            raise ValueError('start must be like 2017-05-16 22:00')
+    ends_at = starts_at + timedelta(hours=hours)
+    if ends_at <= utc_now():
+        raise ValueError('this time is already over')
+    db.session.add(Maintenance(site_id=site_id, starts_at=starts_at,
+                               ends_at=ends_at))
+    db.session.commit()
+
+
+def next_maintenance(site_id):
+    return Maintenance.query.filter(
+        Maintenance.site_id == site_id, Maintenance.ends_at > utc_now()
+    ).order_by(Maintenance.starts_at).all()
 
 
 def last_checks(count):
