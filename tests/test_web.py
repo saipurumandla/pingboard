@@ -1,12 +1,12 @@
 # coding: utf-8
 import re
 
-from nose.tools import eq_, assert_raises
+import pytest
+
 
 from pingboard import app, auth, store
 from pingboard.models import Site
 from pingboard.views.admin import PAGE_SIZE
-from tests.base import DbTest
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
@@ -18,10 +18,10 @@ def setup_module():
     auth.setup(app, CONF)
 
 
-class TestPages(DbTest):
+class TestPages(object):
 
-    def setup(self):
-        super(TestPages, self).setup()
+    @pytest.fixture(autouse=True)
+    def prepare(self, database):
         self.client = app.test_client()
 
     def add(self, name, url='http://a/', **values):
@@ -36,53 +36,54 @@ class TestPages(DbTest):
 
     def login(self):
         r = self.post('/login', password=u'sésame-2015')
-        eq_(r.status_code, 302)
+        assert r.status_code == 302
 
     def test_pages_need_login(self):
         self.add('shop')
         for url in ('/', '/add', '/site/1', '/site/1/edit'):
             r = self.client.get(url)
-            eq_(r.status_code, 302)
+            assert r.status_code == 302
             assert r.headers['Location'].endswith('/login')
         self.post('/site/1/pause', paused=1)
-        eq_(Site.query.get(1).paused, False)
+        assert Site.query.get(1).paused is False
 
     def test_wrong_password(self):
         r = self.post('/login', password='nope')
         assert 'wrong password' in r.data
-        eq_(self.client.get('/').status_code, 302)
+        assert self.client.get('/').status_code == 302
 
     def test_logout(self):
         self.login()
-        eq_(self.client.get('/').status_code, 200)
+        assert self.client.get('/').status_code == 200
         self.post('/logout')
-        eq_(self.client.get('/').status_code, 302)
+        assert self.client.get('/').status_code == 302
 
     def test_post_without_csrf(self):
         self.login()
         for data in ({}, {'csrf': 'x'}):
             data.update(name='shop', url='http://shop/')
-            eq_(self.client.post('/add', data=data).status_code, 400)
-        eq_(store.active_sites(), [])
+            assert self.client.post('/add', data=data).status_code == 400
+        assert store.active_sites() == []
 
     def test_add_and_edit(self):
         self.login()
         r = self.post('/add', name=u'café', url='http://a/', public=1,
                       interval=15, expect_text='buy')
-        eq_(Site.query.get(1).expect_text, 'buy')
+        assert Site.query.get(1).expect_text == 'buy'
         assert r.headers['Location'].endswith('/site/1')
         self.post('/site/1/edit', name=u'café', url='http://b/',
                   interval=60, alert_slack=1)
         row = Site.query.get(1)
-        eq_((row.name, row.url, row.public, row.interval),
+        assert (row.name, row.url, row.public, row.interval) == (
             (u'café', 'http://b/', False, 60))
-        eq_(row.expect_text, None)
-        eq_((row.alert_mail, row.alert_slack), (False, True))
+        assert row.expect_text is None
+        assert (row.alert_mail, row.alert_slack) == (False, True)
 
     def test_bad_site(self):
         self.login()
         self.add('shop')
-        assert 'http or https' in self.post('/add', name='a', url='ftp://a').data
+        assert 'http or https' in self.post('/add', name='a',
+                                            url='ftp://a').data
         assert 'already used' in self.post('/add', name='shop', interval=5,
                                            url='http://a/').data
         assert 'an interval' in self.post('/add', name='a', interval=2,
@@ -128,7 +129,7 @@ class TestPages(DbTest):
         self.post('/site/1/pause', paused=1)
         assert 'This site is paused' in self.client.get('/site/1').data
         self.post('/site/1/pause', paused=0)
-        eq_(len(store.active_sites()), 1)
+        assert len(store.active_sites()) == 1
 
     def test_maintenance(self):
         self.login()
@@ -141,20 +142,20 @@ class TestPages(DbTest):
         assert 'down</td>' in self.client.get('/status').data
         assert 'already over' in self.post('/site/1/maintenance', hours=2,
                                            start='2001-01-01 10:00').data
-        eq_(self.post('/site/1/maintenance', hours=9999).status_code, 400)
-        eq_(self.post('/maintenance/9/end').status_code, 404)
+        assert self.post('/site/1/maintenance', hours=9999).status_code == 400
+        assert self.post('/maintenance/9/end').status_code == 404
 
     def test_not_found(self):
         self.login()
         for url in ('/site/9', '/site/9/edit', '/nope'):
-            eq_(self.client.get(url).status_code, 404)
+            assert self.client.get(url).status_code == 404
 
     def test_public_page_has_no_private_data(self):
         site = self.add('shop', 'http://shop/?key=abc', public=True)
         self.add('hidden')
         store.save_check(site, DOWN)
         r = self.client.get('/status')
-        eq_(r.status_code, 200)
+        assert r.status_code == 200
         assert 'shop' in r.data and 'down' in r.data
         for text in ('http://', 'abc', 'timeout', 'hidden'):
             assert text not in r.data, text
@@ -164,4 +165,4 @@ def test_bad_auth_config():
     for conf in ({}, dict(CONF, secret_key='short'),
                  dict(CONF, admin_password_hash='plain'),
                  dict(CONF, admin_password='x')):
-        assert_raises(auth.ConfigError, auth.setup, app, conf)
+        pytest.raises(auth.ConfigError, auth.setup, app, conf)

@@ -89,4 +89,4 @@ Shows the last checks of every site in local time.
 ## Tests
 
     pip install -r requirements-dev.txt
-    nosetests
+    pytest

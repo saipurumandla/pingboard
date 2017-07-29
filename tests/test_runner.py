@@ -1,24 +1,20 @@
-import os
-import shutil
-import tempfile
 from datetime import datetime, timedelta
 
 import mock
-from nose.tools import eq_
+import pytest
 
 from pingboard import runner, store
 from pingboard.alerts.error import AlertError
 from pingboard.models import Check, Maintenance, Site, db, utc_now
-from tests.base import DbTest
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 
 
-class TestAlerts(DbTest):
+class TestAlerts(object):
 
-    def setup(self):
-        super(TestAlerts, self).setup()
+    @pytest.fixture(autouse=True)
+    def prepare(self, database):
         store.save_site(Site(name='a', url='http://a/'))
         self.conf = {'mail': {'to': ['y@example.com']}}
 
@@ -41,59 +37,60 @@ class TestAlerts(DbTest):
         return sent
 
     def test_one_failure_is_silent(self):
-        eq_(self.run(OK, DOWN, OK), [])
+        assert self.run(OK, DOWN, OK) == []
 
     def test_one_alert_for_one_outage(self):
-        eq_(self.run(DOWN, DOWN, DOWN, DOWN, OK, OK), ['a is down', 'a is back'])
+        assert self.run(DOWN, DOWN, DOWN, DOWN, OK, OK) == (
+            ['a is down', 'a is back'])
 
     def test_new_outage_new_alert(self):
-        eq_(self.run(DOWN, DOWN, OK, DOWN, DOWN),
+        assert self.run(DOWN, DOWN, OK, DOWN, DOWN) == (
             ['a is down', 'a is back', 'a is down'])
 
     def test_mail_server_down(self):
-        eq_(self.run(DOWN, DOWN, DOWN, mail='down'), [])
-        eq_(Check.query.count(), 3)
-        eq_(self.run(DOWN), ['a is down'])
-        eq_(self.run(OK, mail='down'), [])
-        eq_(self.run(OK, OK), ['a is back'])
+        assert self.run(DOWN, DOWN, DOWN, mail='down') == []
+        assert Check.query.count() == 3
+        assert self.run(DOWN) == ['a is down']
+        assert self.run(OK, mail='down') == []
+        assert self.run(OK, OK) == ['a is back']
 
     def test_one_channel_is_broken(self):
         self.conf['slack'] = {'webhook': 'http://slack/'}
-        eq_(self.run(DOWN, DOWN, mail='down'), ['slack a is down'])
-        eq_(self.run(DOWN), ['mail a is down'])
+        assert self.run(DOWN, DOWN, mail='down') == ['slack a is down']
+        assert self.run(DOWN) == ['mail a is down']
 
     def test_site_chooses_its_alerts(self):
         self.conf['slack'] = {'webhook': 'http://slack/'}
         Site.query.first().alert_mail = False
-        eq_(self.run(DOWN, DOWN), ['slack a is down'])
+        assert self.run(DOWN, DOWN) == ['slack a is down']
 
     def test_no_alerts_in_maintenance(self):
         store.plan_maintenance(1, '', 1)
-        eq_(self.run(DOWN, DOWN, OK, DOWN, DOWN), [])
+        assert self.run(DOWN, DOWN, OK, DOWN, DOWN) == []
         Maintenance.query.first().ends_at = utc_now()
-        eq_(self.run(DOWN, OK), ['a is down', 'a is back'])
+        assert self.run(DOWN, OK) == ['a is down', 'a is back']
 
     def test_no_mail_config(self):
         self.conf.clear()
-        eq_(self.run(DOWN, DOWN), [])
+        assert self.run(DOWN, DOWN) == []
 
     def test_no_back_alert_after_pause(self):
-        eq_(self.run(DOWN, DOWN), ['a is down'])
+        assert self.run(DOWN, DOWN) == ['a is down']
         site = Site.query.first()
         store.pause_site(site, True)
         store.pause_site(site, False)
-        eq_(self.run(OK, DOWN, DOWN), ['a is down'])
+        assert self.run(OK, DOWN, DOWN) == ['a is down']
 
     def test_paused_site_is_not_checked(self):
         Site.query.first().paused = True
         with mock.patch('pingboard.runner.check') as check:
             list(runner.run(self.conf, store.active_sites()))
-        eq_(check.called, False)
+        assert check.called is False
 
 
-class TestDueSites(DbTest):
+class TestDueSites(object):
 
-    def test_due_sites(self):
+    def test_due_sites(self, database):
         now = datetime(2016, 10, 7, 12, 0, 0)
         for name, interval, seconds in (('a', 5, 299), ('b', 5, 240),
                                         ('c', 1, 58), ('d', 60, 600)):
@@ -103,17 +100,14 @@ class TestDueSites(DbTest):
                                  at=now - timedelta(seconds=seconds)))
         store.save_site(Site(name='new', url='http://a/'))
         store.save_site(Site(name='paused', url='http://a/', paused=True))
-        eq_([site.name for site in runner.due_sites(now)], ['a', 'c', 'new'])
+        assert [site.name for site in runner.due_sites(now)] == (
+            ['a', 'c', 'new'])
 
 
-def test_second_run_does_not_get_lock():
-    folder = tempfile.mkdtemp()
-    try:
-        path = os.path.join(folder, 'x.lock')
-        first = runner.lock(path)
-        assert first is not None
-        eq_(runner.lock(path), None)
-        first.close()
-        assert runner.lock(path) is not None
-    finally:
-        shutil.rmtree(folder)
+def test_second_run_does_not_get_lock(tmpdir):
+    path = str(tmpdir.join('x.lock'))
+    first = runner.lock(path)
+    assert first is not None
+    assert runner.lock(path) is None
+    first.close()
+    assert runner.lock(path) is not None

@@ -1,4 +1,6 @@
 *.pyc
+__pycache__/
+.cache/
 config.yaml
 sites.yaml
 *.db

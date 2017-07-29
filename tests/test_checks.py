@@ -3,7 +3,6 @@ import socket
 
 import mock
 import requests
-from nose.tools import eq_
 
 from pingboard import checks
 
@@ -21,9 +20,9 @@ def get_raises(error):
 def test_200_is_ok():
     with get_returns(200):
         result = checks.check('http://a/')
-    eq_(result['ok'], True)
-    eq_(result['status_code'], 200)
-    eq_(result['error'], None)
+    assert result['ok'] is True
+    assert result['status_code'] == 200
+    assert result['error'] is None
     assert result['ms'] >= 0
 
 
@@ -34,63 +33,63 @@ def test_expected_text():
                                (b'other', 'utf-8', False)):
         with get_returns(200, body, encoding):
             result = checks.check('http://a/', u'café')
-        eq_(result['ok'], ok)
-        eq_(result['error'], None if ok else 'text not found')
+        assert result['ok'] == ok
+        assert result['error'] == (None if ok else 'text not found')
 
 
 def test_body_is_cut():
     with get_returns(200) as get:
         chunks = iter([b'x' * 8192] * 1000)
         get.return_value.iter_content.return_value = chunks
-        eq_(checks.check('http://a/', 'y')['ok'], False)
-    eq_(len(list(chunks)), 1000 - checks.MAX_BODY // 8192)
+        assert checks.check('http://a/', 'y')['ok'] is False
+    assert len(list(chunks)) == 1000 - checks.MAX_BODY // 8192
 
 
 def test_slow_body_is_timeout():
     with get_returns(200, b'x'):
         with mock.patch('pingboard.checks.READ_TIMEOUT', 0):
-            eq_(checks.check('http://a/', 'x')['error'], 'timeout')
+            assert checks.check('http://a/', 'x')['error'] == 'timeout'
 
 
 def test_other_status_codes():
     for status, codes, ok in ((401, [200, 401], True), (200, [401], False),
                               (500, [200, 401], False)):
         with get_returns(status) as get:
-            eq_(checks.check('http://a/', ok_codes=codes)['ok'], ok)
-        eq_(get.call_args[1]['allow_redirects'], True)
+            assert checks.check('http://a/', ok_codes=codes)['ok'] == ok
+        assert get.call_args[1]['allow_redirects'] is True
     with get_returns(301) as get:
-        eq_(checks.check('http://a/', ok_codes=[301])['ok'], True)
-    eq_(get.call_args[1]['allow_redirects'], False)
+        assert checks.check('http://a/', ok_codes=[301])['ok'] is True
+    assert get.call_args[1]['allow_redirects'] is False
 
 
 def test_500_is_down():
     with get_returns(500):
         result = checks.check('http://a/')
-    eq_(result['ok'], False)
-    eq_(result['status_code'], 500)
-    eq_(result['error'], 'status 500')
+    assert result['ok'] is False
+    assert result['status_code'] == 500
+    assert result['error'] == 'status 500'
 
 
 def test_timeout():
     for error in (requests.Timeout(), socket.timeout()):
         with get_raises(error):
             result = checks.check('http://a/')
-        eq_(result['ok'], False)
-        eq_(result['error'], 'timeout')
-        eq_(result['ms'], None)
+        assert result['ok'] is False
+        assert result['error'] == 'timeout'
+        assert result['ms'] is None
 
 
 def test_dead_host():
     with get_raises(requests.ConnectionError('http://a/?key=secret')):
         result = checks.check('http://a/')
-    eq_(result['ok'], False)
-    eq_(result['error'], 'ConnectionError')
+    assert result['ok'] is False
+    assert result['error'] == 'ConnectionError'
 
 
 def test_sends_timeout_and_user_agent():
     with get_returns(200) as get:
         checks.check('http://a/')
     kwargs = get.call_args[1]
-    eq_(kwargs['timeout'], checks.TIMEOUT)
-    eq_(kwargs['headers']['User-Agent'], checks.USER_AGENT)
-    eq_(kwargs['stream'], True)
+    assert kwargs['timeout'] == checks.TIMEOUT
+    assert kwargs['headers']['User-Agent'] == checks.USER_AGENT
+    assert kwargs['stream'] is True
