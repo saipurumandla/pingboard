@@ -49,6 +49,9 @@ class Site(db.Model):
 
 class Check(db.Model):
     __tablename__ = 'checks'
+    # first one is for the last check, second for a time range
+    __table_args__ = (db.Index('checks_site', 'site_id'),
+                      db.Index('checks_site_at', 'site_id', 'at'))
 
     id = db.Column(db.Integer, primary_key=True)
     site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
@@ -62,6 +65,7 @@ class Check(db.Model):
 
 class Outage(db.Model):
     __tablename__ = 'outages'
+    __table_args__ = (db.Index('outages_site', 'site_id'),)
 
     id = db.Column(db.Integer, primary_key=True)
     site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
@@ -96,6 +100,7 @@ class SentAlert(db.Model):
 
 class Maintenance(db.Model):
     __tablename__ = 'maintenance'
+    __table_args__ = (db.Index('maintenance_site', 'site_id'),)
 
     id = db.Column(db.Integer, primary_key=True)
     site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
