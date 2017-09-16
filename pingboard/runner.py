@@ -45,8 +45,9 @@ def due_sites(now=None):
 def run(conf, sites):
     broken = set()
     for site in sites:
-        last = store.save_check(site, check(site.url, site.expect_text,
-                                             site.ok_codes()))
+        result = check(site.url, site.expect_text, site.ok_codes(),
+                       bool(conf.get('allow_private')))
+        last = store.save_check(site, result)
         if not last.ok:
             current_app.logger.warning('%s is down: %s', site.name, last.error)
         store.save_outage(site, last)

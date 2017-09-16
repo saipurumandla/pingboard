@@ -10,11 +10,11 @@ from pingboard import checks
 def get_returns(status, body=b'', encoding='utf-8'):
     response = mock.Mock(status_code=status, encoding=encoding)
     response.iter_content.return_value = iter([body])
-    return mock.patch('pingboard.checks.requests.get', return_value=response)
+    return mock.patch('pingboard.checks.SafeSession.get', return_value=response)
 
 
 def get_raises(error):
-    return mock.patch('pingboard.checks.requests.get', side_effect=error)
+    return mock.patch('pingboard.checks.SafeSession.get', side_effect=error)
 
 
 def test_200_is_ok():
@@ -43,12 +43,6 @@ def test_body_is_cut():
         get.return_value.iter_content.return_value = chunks
         assert checks.check('http://a/', 'y')['ok'] is False
     assert len(list(chunks)) == 1000 - checks.MAX_BODY // 8192
-
-
-def test_slow_body_is_timeout():
-    with get_returns(200, b'x'):
-        with mock.patch('pingboard.checks.READ_TIMEOUT', 0):
-            assert checks.check('http://a/', 'x')['error'] == 'timeout'
 
 
 def test_other_status_codes():
@@ -86,10 +80,9 @@ def test_dead_host():
     assert result['error'] == 'ConnectionError'
 
 
-def test_sends_timeout_and_user_agent():
+def test_sends_timeout():
     with get_returns(200) as get:
         checks.check('http://a/')
     kwargs = get.call_args[1]
     assert kwargs['timeout'] == checks.TIMEOUT
-    assert kwargs['headers']['User-Agent'] == checks.USER_AGENT
     assert kwargs['stream'] is True

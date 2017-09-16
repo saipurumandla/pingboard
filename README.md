@@ -66,6 +66,8 @@ as public, never the url or the error.
 - A site is ok when it answers with status 200 in 10 seconds. Redirects are
   followed. You can choose other status codes, and a text that must be in the
   page.
+- Private addresses like 10.0.0.5 or localhost are not checked, also not after a
+  redirect. Put `allow_private: yes` in `config.yaml` if you need them.
 - Every site has its own interval, from 1 minute to 1 hour.
 - You get one alert after two failed checks in a row, and one when the site is
   back. Alerts go to mail and Slack, what you have in `config.yaml`.

@@ -5,23 +5,28 @@ from threading import Timer
 
 import requests
 
+from pingboard.safe_http import PrivateAddress, SafeSession
+
 TIMEOUT = 10
-# for the whole page, a slow server can send one byte at a time
-READ_TIMEOUT = 30
+# for everything, a slow server can send one byte at a time
+TOTAL_TIMEOUT = 30
 MAX_BODY = 512 * 1024
 USER_AGENT = 'pingboard/0.1'
 
 
-def check(url, expect_text=None, ok_codes=(200,)):
+def check(url, expect_text=None, ok_codes=(200,), allow_private=False):
     result = {'ok': False, 'status_code': None, 'ms': None, 'error': None}
-    headers = {'User-Agent': USER_AGENT}
     # a redirect is followed, but not when it is the expected answer
     follow = not any(300 <= code < 400 for code in ok_codes)
+    session = SafeSession(allow_private)
+    session.headers['User-Agent'] = USER_AGENT
     start = time.time()
+    timer = Timer(TOTAL_TIMEOUT, session.cut)
+    timer.start()
     try:
         # stream=True so a big page is not downloaded
-        with closing(requests.get(url, headers=headers, timeout=TIMEOUT,
-                                  allow_redirects=follow, stream=True)) as r:
+        with closing(session.get(url, timeout=TIMEOUT, stream=True,
+                                 allow_redirects=follow)) as r:
             result['ms'] = int((time.time() - start) * 1000)
             result['status_code'] = r.status_code
             if r.status_code not in ok_codes:
@@ -32,26 +37,23 @@ def check(url, expect_text=None, ok_codes=(200,)):
                 result['ok'] = True
     except (requests.Timeout, socket.timeout):
         result['error'] = 'timeout'
+    except PrivateAddress:
+        result['error'] = 'private address'
     except Exception as e:
         # one broken site must not stop the other checks
         result['error'] = e.__class__.__name__
+    finally:
+        timer.cancel()
+        session.close()
+    if not result['ok'] and time.time() - start >= TOTAL_TIMEOUT:
+        result['error'] = 'timeout'
     return result
 
 
 def read_text(response):
-    # iter_content waits for a full chunk, so a slow server needs a timer
-    sock = response.raw._fp.fp._sock
-    timer = Timer(READ_TIMEOUT, sock.shutdown, [socket.SHUT_RDWR])
-    start = time.time()
-    timer.start()
     body = b''
-    try:
-        for chunk in response.iter_content(8192):
-            body += chunk
-            if len(body) >= MAX_BODY:
-                break
-        if time.time() - start >= READ_TIMEOUT:
-            raise requests.Timeout()
-    finally:
-        timer.cancel()
+    for chunk in response.iter_content(8192):
+        body += chunk
+        if len(body) >= MAX_BODY:
+            break
     return body.decode(response.encoding or 'utf-8', 'replace')

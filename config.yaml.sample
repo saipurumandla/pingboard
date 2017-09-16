@@ -7,6 +7,9 @@ secret_key: ""
 # yes when the pages are behind nginx with https
 https: no
 
+# yes when you also want to check sites in your own network
+allow_private: no
+
 # remove this part if you dont want mail
 mail:
   host: smtp.example.com
