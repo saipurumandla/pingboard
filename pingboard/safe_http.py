@@ -9,9 +9,9 @@ from requests.packages.urllib3.connectionpool import (HTTPConnectionPool,
                                                       HTTPSConnectionPool)
 from requests.packages.urllib3.exceptions import ConnectTimeoutError
 
-# ipv4 inside ipv6, can point to a private address too
-TUNNELS = [ipaddress.ip_network(net) for net in (u'2002::/16', u'2001::/32',
-                                                 u'64:ff9b::/96')]
+# is_private does not know these: provider nat, and ipv4 inside ipv6
+BLOCKED = [ipaddress.ip_network(net) for net in (
+    u'100.64.0.0/10', u'2002::/16', u'2001::/32', u'64:ff9b::/96')]
 
 
 class PrivateAddress(Exception):
@@ -20,9 +20,9 @@ class PrivateAddress(Exception):
 
 def is_public(address):
     ip = ipaddress.ip_address(u'%s' % address.split('%')[0])
-    if any(ip in net for net in TUNNELS):
+    if any(ip in net for net in BLOCKED):
         return False
-    return ip.is_global and not ip.is_multicast
+    return not ip.is_private and not ip.is_multicast
 
 
 def connect(host, port, timeout, allow_private=False):
