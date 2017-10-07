@@ -18,7 +18,7 @@ def upgrade():
     # old databases have these tables already
     bind = op.get_bind()
     if bind.dialect.has_table(bind, 'sites'):
-        return
+        return add_missing_columns(bind)
     op.create_table('sites',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('name', sa.String(length=100), nullable=False),
@@ -40,6 +40,15 @@ def upgrade():
     sa.ForeignKeyConstraint(['site_id'], ['sites.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
+
+
+def add_missing_columns(bind):
+    names = [c['name'] for c in sa.inspect(bind).get_columns('sites')]
+    for name in ('alerted', 'paused', 'public'):
+        if name not in names:
+            op.add_column('sites', sa.Column(name, sa.Boolean(),
+                                             nullable=False,
+                                             server_default='0'))
 
 
 def downgrade():
