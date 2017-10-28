@@ -1,10 +1,15 @@
 # pingboard
 
-Checks if your sites are up and sends an email or a Slack message when one
-goes down.
+Checks if your sites are up and sends an email or a Slack message when one goes
+down.
 
-It is a small Flask app that checks the sites and saves the results
-in a SQLite file.
+- own interval for each site, from 1 minute to 1 hour
+- checks status code, response time and a text in the page
+- uptime, outages and a chart for the response time
+- maintenance without alerts
+- public status page that shows only name and state
+
+It is one Flask app with a SQLite file. The checks run inside the app, no cron.
 
 ## Install
 
@@ -12,81 +17,80 @@ Needs Python 2.7.
 
     git clone <this repo> pingboard
     cd pingboard
+    virtualenv env
+    . env/bin/activate
     pip install -r requirements.txt
     cp config.yaml.sample config.yaml
     chmod 600 config.yaml
 
     export FLASK_APP=pingboard
     flask db upgrade
+    flask password
 
-The last command makes the database. Run it again after every update.
-
-Edit `config.yaml` and put your mail server there. The file has a password, so
-it is not in git. Without the `mail` part no mail is sent. For Slack make an
-incoming webhook and put the url in the `slack` part.
-
-Sites are in the database. Write them in a yaml file and import it:
-
-    cp sites.yaml.sample sites.yaml
-    flask import sites.yaml
-
-You can import again after a change. A site that is not in the file any more is
-paused, the history stays.
-
-Old version had sites and mail in `sites.yaml`. Rename it to `config.yaml` and
-run `flask import config.yaml` once.
-
-Try it:
-
-    flask check
-
-## Start
+Put the hash from the last command in `config.yaml`, and any long random text as
+`secret_key`. Then start it:
 
     python wsgi.py
 
-Starts the checks and the web pages on http://127.0.0.1:5000/. There you see
-status, history and uptime. You can
-add, edit and pause sites there. It needs two lines in `config.yaml`:
+Open http://127.0.0.1:5000/, log in and add your sites.
 
-- `admin_password_hash`, run `flask password` to make it. Only the hash is saved.
-- `secret_key`, any long random text. Change it to log out everybody.
+For a real server use gunicorn and nginx, all steps are in `docs/install.md`.
 
-For real use run it with gunicorn and put nginx in front, there is a config in
-`docs/nginx.conf`:
+## Config
 
-    gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
+Everything is in `config.yaml`. It has passwords, so it is not in git.
 
-`docs/install.md` has all steps for a small server.
+| Name | What it is |
+|---|---|
+| `admin_password_hash` | made with `flask password` |
+| `secret_key` | signs the login cookie, change it to log out everybody |
+| `https` | `yes` when nginx has https |
+| `allow_private` | `yes` to check sites in your own network |
+| `mail` | mail server and who gets the mails |
+| `slack` | url of an incoming webhook |
 
-`/status` needs no login. It shows only name and state of the sites you marked
-as public, never the url or the error.
+Without the `mail` or `slack` part these alerts are off. Restart after a change.
 
 ## How it works
 
 - A site is ok when it answers with status 200 in 10 seconds. Redirects are
-  followed. You can choose other status codes, and a text that must be in the
-  page.
-- Private addresses like 10.0.0.5 or localhost are not checked, also not after a
-  redirect. Put `allow_private: yes` in `config.yaml` if you need them.
-- Every site has its own interval, from 1 minute to 1 hour.
+  followed. You can choose other status codes.
 - You get one alert after two failed checks in a row, and one when the site is
-  back. Alerts go to mail and Slack, what you have in `config.yaml`.
-  Every site can switch them off.
-- You can plan a maintenance. In this time a site is checked but sends no alerts.
-  If it is still down at the end, the alert goes out then.
-- If the mail server or Slack is down, the check is still saved and the alert is
-  sent on a later run.
-- Errors are printed on stderr. Times in the log, the mails and the database are
-  UTC.
-- The checks run inside the web process. With more workers only one of them does
-  the checks. Cron is not needed any more, remove the old line.
+  back. Every site can choose mail, Slack or nothing.
+- In a maintenance the site is checked but sends no alerts. If it is still down
+  at the end, the alert goes out then.
+- If the mail server or Slack is down, the alert is sent on a later check.
+- Private addresses like 10.0.0.5 or localhost are blocked, also after a
+  redirect, until you set `allow_private`.
+- Uptime is ok checks of all checks. Times without checks do not count.
+- Times in the database, the mails and the log are UTC. The pages show server
+  time.
 
-## Report
+## Update from an old version
 
-    flask report
-    flask report -n 50
+Make a copy of `pingboard.db` first.
 
-Shows the last checks of every site in local time.
+    git pull
+    pip install -r requirements.txt
+    export FLASK_APP=pingboard
+    flask db upgrade
+
+Then restart it. Things to know:
+
+- Remove the old cron line, the app does the checks now.
+- `pingboard.py` and `web.py` are gone. Use the `flask` commands below and
+  `wsgi.py`.
+- If you check sites in your own network, set `allow_private: yes`.
+- Sites from a very old `sites.yaml` can be imported with
+  `flask import sites.yaml`. Move the `mail` part to `config.yaml`.
+
+## Commands
+
+    flask check            check all sites once, when the app is not running
+    flask report -n 50     last checks of every site
+    flask import FILE      read sites from a yaml file, others are paused
+    flask password         make a password hash
+    flask db upgrade       update the database
 
 ## Tests
 

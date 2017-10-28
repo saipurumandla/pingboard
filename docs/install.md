@@ -45,14 +45,14 @@ and the certificate files, and link it in `sites-enabled`. Then:
     nginx -t
     systemctl reload nginx
 
-Log in with your password and add the sites. After five minutes the first
-results are on the page.
+Log in with your password and add the sites. The first
+results are on the page in a minute.
 
 ## If something is wrong
 
 - `journalctl -u pingboard` shows the errors
-- State is "unknown" when the last check is too old. Then look if
-  the service is running.
+- State is "unknown" when the last check is too old. Then look if the service is
+  running.
 
 ## Backup
 
@@ -66,6 +66,7 @@ If you have a line in `/etc/cron.d/pingboard` from an old version, remove it. Th
 service does the checks now.
 
     cd /opt/pingboard
+    cp -p pingboard.db pingboard.db.old
     sudo -u pingboard git pull
     sudo -u pingboard env/bin/pip install -r requirements.txt
     sudo -u pingboard FLASK_APP=pingboard env/bin/flask db upgrade
