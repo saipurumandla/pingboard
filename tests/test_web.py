@@ -3,7 +3,6 @@ import re
 
 import pytest
 
-
 from pingboard import app, auth, store
 from pingboard.models import Site
 from pingboard.views.admin import PAGE_SIZE
@@ -106,6 +105,20 @@ class TestPages(object):
         self.add('<script>x')
         for url in ('/', '/site/1', '/site/1/edit'):
             assert '<script>' not in self.client.get(url).data
+
+    def test_unicode_name(self):
+        self.login()
+        site = self.add(u'café', public=True, expect_text=u'été')
+        store.save_check(site, dict(DOWN, error=u'café'))
+        for url in ('/', '/site/1', '/site/1/edit', '/status'):
+            assert u'café' in self.client.get(url).data.decode('utf-8')
+
+    def test_csrf_token_is_random(self):
+        tokens = set()
+        for _ in range(2):
+            page = app.test_client().get('/login').data
+            tokens.add(re.search('value="([0-9a-f]{32})"', page).group(1))
+        assert len(tokens) == 2
 
     def test_history_pages(self):
         self.login()

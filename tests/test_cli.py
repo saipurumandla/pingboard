@@ -1,3 +1,5 @@
+# coding: utf-8
+import io
 import os
 
 import mock
@@ -18,14 +20,14 @@ class TestCli(object):
     def prepare(self, database, tmpdir):
         self.folder = str(tmpdir)
         app.config['DB'] = self.path('test.db')
-        app.config['CONFIG'] = self.path('config.yaml', '')
+        app.config['CONFIG'] = self.path('config.yaml', u'')
         yield
         app.logger.handlers = []
 
     def path(self, name, text=None):
         path = os.path.join(self.folder, name)
         if text is not None:
-            with open(path, 'w') as f:
+            with io.open(path, 'w', encoding='utf-8') as f:
                 f.write(text)
         return path
 
@@ -54,11 +56,29 @@ class TestCli(object):
         assert result.exit_code == 1
 
     def test_import_and_report(self):
-        path = self.path('a.yaml', 'sites: [{name: shop, url: "http://a/"}]')
+        path = self.path('a.yaml', u'sites: [{name: shop, url: "http://a/"}]')
         assert self.call(cli.import_sites, path).output == '1 sites imported\n'
         store.save_check(Site.query.first(), OK)
         output = self.call(cli.report).output
         assert output.startswith('shop\n') and '12 ms' in output
+
+    def test_unicode_names(self):
+        text = u'sites: [{name: %s, url: "http://a/"}]'
+        self.call(cli.import_sites, self.path('a.yaml', text % u'café'))
+        with mock.patch('pingboard.runner.check', side_effect=[DOWN]):
+            assert u'café' in self.call(cli.check).output
+        assert u'café' in self.call(cli.report).output
+        result = self.call(cli.import_sites, self.path('a.yaml', text % u'b'))
+        assert u'not in file, paused: café' in result.output
+
+    def test_import_bad_file(self):
+        result = self.call(cli.import_sites, self.path('a.yaml', u'sites:'))
+        assert result.exit_code == 1
+        assert 'needs a "sites" list' in result.output
+
+    def test_report_without_checks(self):
+        store.save_site(Site(name='shop', url='http://a/'))
+        assert 'no checks yet' in self.call(cli.report).output
 
     def test_password(self):
         args = ('--password', 'long enough')

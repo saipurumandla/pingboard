@@ -1,4 +1,5 @@
 import SocketServer
+import socket
 import threading
 import time
 from BaseHTTPServer import BaseHTTPRequestHandler
@@ -7,7 +8,7 @@ import mock
 import pytest
 
 from pingboard import checks
-from pingboard.safe_http import is_public
+from pingboard.safe_http import connect, is_public
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -77,6 +78,14 @@ def test_private_address_is_blocked(url):
     for host in ('127.0.0.1', 'localhost', '2130706433', '127.1', '0'):
         result = checks.check('http://%s:%s' % (host, port))
         assert result['error'] == 'private address', host
+
+
+def test_closed_port():
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    port = s.getsockname()[1]
+    s.close()
+    pytest.raises(socket.error, connect, '127.0.0.1', port, 5, True)
 
 
 def test_private_address_is_allowed(url):

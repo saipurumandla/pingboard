@@ -1,9 +1,11 @@
+# coding: utf-8
+import time
 from datetime import datetime, timedelta
 
 import mock
 import pytest
 
-from pingboard import runner, store
+from pingboard import app, runner, store
 from pingboard.alerts.error import AlertError
 from pingboard.models import Check, Maintenance, Site, db, utc_now
 
@@ -86,6 +88,15 @@ class TestAlerts(object):
         with mock.patch('pingboard.runner.check') as check:
             list(runner.run(self.conf, store.active_sites()))
         assert check.called is False
+
+
+def test_log_is_utc_and_unicode(database, capsys, monkeypatch):
+    monkeypatch.setattr(app.logger, 'handlers', [])
+    monkeypatch.setattr(time, 'time', lambda: 0)
+    runner.setup_log()
+    app.logger.warning('%s is down', u'café')
+    err = capsys.readouterr()[1]
+    assert err == u'1970-01-01 00:00:00 UTC WARNING café is down\n'
 
 
 class TestDueSites(object):
