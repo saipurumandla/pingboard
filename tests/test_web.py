@@ -162,6 +162,10 @@ class TestPages(object):
         self.login()
         for url in ('/site/9', '/site/9/edit', '/nope'):
             assert self.client.get(url).status_code == 404
+        big = '9' * 30
+        assert self.client.get('/site/' + big).status_code == 404
+        self.add('shop')
+        assert self.client.get('/site/1?before=' + big).status_code == 404
 
     def test_public_page_has_no_private_data(self):
         site = self.add('shop', 'http://shop/?key=abc', public=True)

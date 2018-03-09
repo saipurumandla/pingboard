@@ -1,5 +1,6 @@
 from flask import (Blueprint, abort, redirect, render_template, request,
                    url_for)
+from werkzeug.exceptions import NotFound
 
 from pingboard import auth, store
 from pingboard.models import INTERVALS, Maintenance, Site, db, utc_now
@@ -19,6 +20,12 @@ def local_time(at):
 @bp.app_template_filter('percent')
 def show_percent(value):
     return '-' if value is None else '%.2f%%' % value
+
+
+@bp.app_errorhandler(OverflowError)
+def number_too_big(error):
+    # sqlite can not take it, so there is no such site
+    return NotFound().get_response()
 
 
 @bp.route('/')
