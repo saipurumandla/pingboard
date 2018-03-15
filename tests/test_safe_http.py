@@ -1,11 +1,11 @@
-import SocketServer
 import socket
 import threading
 import time
-from BaseHTTPServer import BaseHTTPRequestHandler
 
 import mock
 import pytest
+from six.moves import socketserver
+from six.moves.BaseHTTPServer import BaseHTTPRequestHandler
 
 from pingboard import checks
 from pingboard.safe_http import connect, is_public
@@ -38,7 +38,7 @@ class Handler(BaseHTTPRequestHandler):
 
 @pytest.fixture(scope='module')
 def url():
-    server = SocketServer.ThreadingTCPServer(('127.0.0.1', 0), Handler)
+    server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Handler)
     server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever)
     thread.daemon = True

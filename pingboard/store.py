@@ -2,6 +2,7 @@ import calendar
 import time
 from datetime import datetime, timedelta
 
+from six import string_types
 from sqlalchemy import Integer, cast, func
 from sqlalchemy.exc import IntegrityError
 
@@ -20,9 +21,9 @@ def to_utc(local):
 
 
 def clean_site(name, url):
-    if not isinstance(name, basestring) or not name.strip():
+    if not isinstance(name, string_types) or not name.strip():
         raise ValueError('name is missing')
-    if not isinstance(url, basestring) or not url.strip():
+    if not isinstance(url, string_types) or not url.strip():
         raise ValueError('url is missing')
     url = url.strip()
     if not url.lower().startswith(('http://', 'https://')):

@@ -1,4 +1,5 @@
 import yaml
+from six import string_types
 
 from pingboard import store
 
@@ -34,7 +35,7 @@ def load_config(path):
 def check_mail(mail):
     if not isinstance(mail, dict):
         raise ConfigError('mail: needs from and to')
-    if isinstance(mail.get('to'), basestring):
+    if isinstance(mail.get('to'), string_types):
         mail['to'] = [mail['to']]
     if not mail.get('from') or not mail.get('to'):
         raise ConfigError('mail: needs from and to')
@@ -44,7 +45,8 @@ def check_mail(mail):
 
 def check_slack(slack):
     webhook = slack.get('webhook') if isinstance(slack, dict) else None
-    if not isinstance(webhook, basestring) or not webhook.startswith('http'):
+    if (not isinstance(webhook, string_types) or
+            not webhook.startswith('http')):
         raise ConfigError('slack: webhook must be an url')
 
 
