@@ -38,8 +38,9 @@ def test_mail(smtp):
     assert sender == 'ping@example.com'
     assert to == ['a@example.com', 'b@example.com']
     msg = email.message_from_string(text)
-    assert decode_header(msg['Subject']) == [('café is down', 'utf-8')]
-    assert msg.get_payload(decode=True) == 'http://a/é'
+    assert decode_header(msg['Subject']) == (
+        [(u'café is down'.encode('utf-8'), 'utf-8')])
+    assert msg.get_payload(decode=True).decode('utf-8') == u'http://a/é'
     assert not smtp.return_value.login.called
 
 

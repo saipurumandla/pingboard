@@ -13,7 +13,7 @@ It is one Flask app with a SQLite file. The checks run inside the app, no cron.
 
 ## Install
 
-Needs Python 2.7.
+Needs Python 2.7 or 3.6.
 
     git clone <this repo> pingboard
     cd pingboard

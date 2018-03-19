@@ -3,11 +3,9 @@ import socket
 import ipaddress
 import requests
 from requests.adapters import HTTPAdapter
-from requests.packages.urllib3.connection import (HTTPConnection,
-                                                  VerifiedHTTPSConnection)
-from requests.packages.urllib3.connectionpool import (HTTPConnectionPool,
-                                                      HTTPSConnectionPool)
-from requests.packages.urllib3.exceptions import ConnectTimeoutError
+from urllib3.connection import HTTPConnection, VerifiedHTTPSConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.exceptions import ConnectTimeoutError
 
 # is_private does not know these: provider nat, and ipv4 inside ipv6
 BLOCKED = [ipaddress.ip_network(net) for net in (

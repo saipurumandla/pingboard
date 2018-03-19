@@ -10,7 +10,8 @@ class ConfigError(Exception):
 
 def read_yaml(path):
     try:
-        with open(path) as f:
+        # bytes, yaml knows it is utf-8 and python 3 can guess wrong
+        with open(path, 'rb') as f:
             data = yaml.safe_load(f)
     except IOError as e:
         raise ConfigError('cannot read %s: %s' % (path, e.strerror))

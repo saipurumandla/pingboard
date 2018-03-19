@@ -20,14 +20,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith('/go'):
             self.send_header('Location', self.path[4:])
         self.end_headers()
-        self.wfile.write(self.headers['User-Agent'])
+        self.wfile.write(self.headers['User-Agent'].encode('ascii'))
 
     def slow(self):
         self.send_response(200)
         self.end_headers()
         try:
             while True:
-                self.wfile.write('x')
+                self.wfile.write(b'x')
                 time.sleep(0.05)
         except IOError:
             pass

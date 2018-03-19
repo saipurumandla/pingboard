@@ -17,6 +17,10 @@ def setup_module():
     auth.setup(app, CONF)
 
 
+def text(response):
+    return response.get_data(as_text=True)
+
+
 class TestPages(object):
 
     @pytest.fixture(autouse=True)
@@ -29,9 +33,12 @@ class TestPages(object):
         return site
 
     def post(self, path, **data):
-        page = self.client.get('/login').data
+        page = text(self.client.get('/login'))
         data['csrf'] = re.search('name="csrf" value="(.*?)"', page).group(1)
         return self.client.post(path, data=data)
+
+    def page(self, path):
+        return text(self.client.get(path))
 
     def login(self):
         r = self.post('/login', password=u'sésame-2015')
@@ -48,7 +55,7 @@ class TestPages(object):
 
     def test_wrong_password(self):
         r = self.post('/login', password='nope')
-        assert 'wrong password' in r.data
+        assert 'wrong password' in text(r)
         assert self.client.get('/').status_code == 302
 
     def test_logout(self):
@@ -81,12 +88,12 @@ class TestPages(object):
     def test_bad_site(self):
         self.login()
         self.add('shop')
-        assert 'http or https' in self.post('/add', name='a',
-                                            url='ftp://a').data
-        assert 'already used' in self.post('/add', name='shop', interval=5,
-                                           url='http://a/').data
-        assert 'an interval' in self.post('/add', name='a', interval=2,
-                                          url='http://a/').data
+        assert 'http or https' in text(self.post('/add', name='a',
+                                            url='ftp://a'))
+        assert 'already used' in text(self.post('/add', name='shop',
+                                                interval=5, url='http://a/'))
+        assert 'an interval' in text(self.post('/add', name='a', interval=2,
+                                          url='http://a/'))
 
     def test_status_of_sites(self):
         self.login()
@@ -94,29 +101,29 @@ class TestPages(object):
             site = self.add(name)
             if result:
                 store.save_check(site, result)
-        text = ' '.join(re.sub('<[^>]+>', ' ', self.client.get('/').data)
+        page = ' '.join(re.sub('<[^>]+>', ' ', text(self.client.get('/')))
                         .split())
-        assert 'one up 12 ms' in text, text
-        assert 'two down, timeout' in text, text
-        assert 'three unknown' in text, text
+        assert 'one up 12 ms' in page, page
+        assert 'two down, timeout' in page, page
+        assert 'three unknown' in page, page
 
     def test_name_is_escaped(self):
         self.login()
         self.add('<script>x')
         for url in ('/', '/site/1', '/site/1/edit'):
-            assert '<script>' not in self.client.get(url).data
+            assert '<script>' not in self.page(url)
 
     def test_unicode_name(self):
         self.login()
         site = self.add(u'café', public=True, expect_text=u'été')
         store.save_check(site, dict(DOWN, error=u'café'))
         for url in ('/', '/site/1', '/site/1/edit', '/status'):
-            assert u'café' in self.client.get(url).data.decode('utf-8')
+            assert u'café' in self.page(url)
 
     def test_csrf_token_is_random(self):
         tokens = set()
         for _ in range(2):
-            page = app.test_client().get('/login').data
+            page = text(app.test_client().get('/login'))
             tokens.add(re.search('value="([0-9a-f]{32})"', page).group(1))
         assert len(tokens) == 2
 
@@ -125,22 +132,22 @@ class TestPages(object):
         site = self.add('shop')
         for _ in range(PAGE_SIZE + 1):
             store.save_check(site, OK)
-        assert 'before=2' in self.client.get('/site/1').data
-        assert 'before=' not in self.client.get('/site/1?before=2').data
+        assert 'before=2' in self.page('/site/1')
+        assert 'before=' not in self.page('/site/1?before=2')
 
     def test_chart_range(self):
         self.login()
         self.add('shop')
         for name in ('day', 'week', 'month'):
-            assert '<strong>%s<' % name in self.client.get(
-                '/site/1?range=' + name).data
-        assert '<strong>day<' in self.client.get('/site/1?range=x').data
+            assert '<strong>%s<' % name in self.page(
+                '/site/1?range=' + name)
+        assert '<strong>day<' in self.page('/site/1?range=x')
 
     def test_pause(self):
         self.login()
         self.add('shop')
         self.post('/site/1/pause', paused=1)
-        assert 'This site is paused' in self.client.get('/site/1').data
+        assert 'This site is paused' in self.page('/site/1')
         self.post('/site/1/pause', paused=0)
         assert len(store.active_sites()) == 1
 
@@ -149,12 +156,12 @@ class TestPages(object):
         site = self.add('shop', public=True)
         store.save_check(site, DOWN)
         self.post('/site/1/maintenance', hours=2)
-        assert 'In maintenance now' in self.client.get('/site/1').data
-        assert 'maintenance</td>' in self.client.get('/status').data
+        assert 'In maintenance now' in self.page('/site/1')
+        assert 'maintenance</td>' in self.page('/status')
         self.post('/maintenance/1/end')
-        assert 'down</td>' in self.client.get('/status').data
-        assert 'already over' in self.post('/site/1/maintenance', hours=2,
-                                           start='2001-01-01 10:00').data
+        assert 'down</td>' in self.page('/status')
+        assert 'already over' in text(self.post('/site/1/maintenance', hours=2,
+                                           start='2001-01-01 10:00'))
         assert self.post('/site/1/maintenance', hours=9999).status_code == 400
         assert self.post('/maintenance/9/end').status_code == 404
 
@@ -173,9 +180,10 @@ class TestPages(object):
         store.save_check(site, DOWN)
         r = self.client.get('/status')
         assert r.status_code == 200
-        assert 'shop' in r.data and 'down' in r.data
-        for text in ('http://', 'abc', 'timeout', 'hidden'):
-            assert text not in r.data, text
+        page = text(r)
+        assert 'shop' in page and 'down' in page
+        for word in ('http://', 'abc', 'timeout', 'hidden'):
+            assert word not in page, word
 
 
 def test_bad_auth_config():
