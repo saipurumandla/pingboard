@@ -26,7 +26,7 @@ class TestAlerts(object):
         def send(name):
             def sender(conf, subject, body):
                 if name in errors:
-                    raise AlertError('refused')
+                    raise AlertError(u'refusé')
                 sent.append(subject if len(self.conf) == 1 else
                             name + ' ' + subject)
             return sender

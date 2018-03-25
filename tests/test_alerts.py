@@ -1,6 +1,7 @@
 # coding: utf-8
 import email
 import json
+import smtplib
 import socket
 from datetime import datetime
 from email.header import decode_header
@@ -42,6 +43,34 @@ def test_mail(smtp):
         [(u'café is down'.encode('utf-8'), 'utf-8')])
     assert msg.get_payload(decode=True).decode('utf-8') == u'http://a/é'
     assert not smtp.return_value.login.called
+
+
+@mock.patch('pingboard.alerts.mail.smtplib.SMTP')
+def test_unicode_in_addresses(smtp):
+    mail.send({'from': u'Café <a@b.c>', 'to': [u'Café <x@y.z>', 'q@y.z']},
+              'a is down', 'b')
+    sender, to, text = smtp.return_value.sendmail.call_args[0]
+    assert (sender, to) == ('a@b.c', ['x@y.z', 'q@y.z'])
+    msg = email.message_from_string(text)
+    assert msg['From'] == '=?utf-8?b?Q2Fmw6k=?= <a@b.c>'
+    assert msg['To'] == '=?utf-8?b?Q2Fmw6k=?= <x@y.z>, q@y.z'
+    assert msg['Subject'] == 'a is down'
+
+
+@mock.patch('pingboard.alerts.mail.smtplib.SMTP')
+def test_long_subject_is_split(smtp):
+    mail.send(MAIL, u'é' * 100, 'b')
+    text = smtp.return_value.sendmail.call_args[0][2]
+    assert max(len(line) for line in text.splitlines()) < 80
+
+
+@mock.patch('pingboard.alerts.mail.smtplib.SMTP')
+def test_unicode_in_error(smtp):
+    error = smtplib.SMTPDataError(550, u'non accepté'.encode('utf-8'))
+    smtp.return_value.sendmail.side_effect = error
+    with pytest.raises(AlertError) as context:
+        mail.send(MAIL, 'a', 'b')
+    assert context.value.args[0] == u'550 non accepté'
 
 
 @mock.patch('pingboard.alerts.mail.smtplib.SMTP')

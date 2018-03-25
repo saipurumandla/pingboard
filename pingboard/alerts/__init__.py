@@ -21,7 +21,8 @@ def notify(conf, site, broken):
                 module.send(conf[channel], subject(site, kind),
                             body(site, outage))
             except AlertError as e:
-                current_app.logger.error('%s not sent: %s', channel, e)
+                current_app.logger.error('%s not sent: %s', channel,
+                                         e.args[0])
                 # skip it for the rest, next run will try again
                 broken.add(channel)
                 break
