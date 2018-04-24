@@ -96,3 +96,5 @@ Then restart it. Things to know:
 
     pip install -r requirements-dev.txt
     pytest
+
+`tox` runs them on Python 2.7 and 3.6, it needs both installed.
