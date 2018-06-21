@@ -5,7 +5,7 @@ import pytest
 from pingboard import config
 
 
-class TestConfig(object):
+class TestConfig:
 
     @pytest.fixture(autouse=True)
     def prepare(self, tmpdir):
@@ -14,7 +14,7 @@ class TestConfig(object):
     def path(self, name, text=None):
         path = os.path.join(self.folder, name)
         if text is not None:
-            with open(path, 'w') as f:
+            with open(path, 'w', encoding='utf-8') as f:
                 f.write(text)
         return path
 

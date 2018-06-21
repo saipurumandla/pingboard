@@ -13,11 +13,11 @@ It is one Flask app with a SQLite file. The checks run inside the app, no cron.
 
 ## Install
 
-Needs Python 2.7 or 3.6.
+Needs Python 3.6.
 
     git clone <this repo> pingboard
     cd pingboard
-    virtualenv env
+    python3 -m venv env
     . env/bin/activate
     pip install -r requirements.txt
     cp config.yaml.sample config.yaml
@@ -77,6 +77,8 @@ Make a copy of `pingboard.db` first.
 
 Then restart it. Things to know:
 
+- Python 2 does not work any more. Make a new `env` with Python 3.6. The database
+  and the config stay the same.
 - Remove the old cron line, the app does the checks now.
 - `pingboard.py` and `web.py` are gone. Use the `flask` commands below and
   `wsgi.py`.
@@ -97,4 +99,4 @@ Then restart it. Things to know:
     pip install -r requirements-dev.txt
     pytest
 
-`tox` runs them on Python 2.7 and 3.6, it needs both installed.
+`tox` runs them in a clean environment.

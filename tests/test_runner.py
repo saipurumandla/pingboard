@@ -1,8 +1,7 @@
-# coding: utf-8
 import time
 from datetime import datetime, timedelta
+from unittest import mock
 
-import mock
 import pytest
 
 from pingboard import app, runner, store
@@ -13,7 +12,7 @@ OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 
 
-class TestAlerts(object):
+class TestAlerts:
 
     @pytest.fixture(autouse=True)
     def prepare(self, database):
@@ -26,7 +25,7 @@ class TestAlerts(object):
         def send(name):
             def sender(conf, subject, body):
                 if name in errors:
-                    raise AlertError(u'refusé')
+                    raise AlertError('refusé')
                 sent.append(subject if len(self.conf) == 1 else
                             name + ' ' + subject)
             return sender
@@ -94,12 +93,12 @@ def test_log_is_utc_and_unicode(database, capsys, monkeypatch):
     monkeypatch.setattr(app.logger, 'handlers', [])
     monkeypatch.setattr(time, 'time', lambda: 0)
     runner.setup_log()
-    app.logger.warning('%s is down', u'café')
+    app.logger.warning('%s is down', 'café')
     err = capsys.readouterr()[1]
-    assert err == u'1970-01-01 00:00:00 UTC WARNING café is down\n'
+    assert err == '1970-01-01 00:00:00 UTC WARNING café is down\n'
 
 
-class TestDueSites(object):
+class TestDueSites:
 
     def test_due_sites(self, database):
         now = datetime(2016, 10, 7, 12, 0, 0)

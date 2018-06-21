@@ -1,8 +1,6 @@
-# coding: utf-8
-import io
 import os
+from unittest import mock
 
-import mock
 import pytest
 from click.testing import CliRunner
 from flask.cli import ScriptInfo
@@ -14,20 +12,20 @@ OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 
 
-class TestCli(object):
+class TestCli:
 
     @pytest.fixture(autouse=True)
     def prepare(self, database, tmpdir):
         self.folder = str(tmpdir)
         app.config['DB'] = self.path('test.db')
-        app.config['CONFIG'] = self.path('config.yaml', u'')
+        app.config['CONFIG'] = self.path('config.yaml', '')
         yield
         app.logger.handlers = []
 
     def path(self, name, text=None):
         path = os.path.join(self.folder, name)
         if text is not None:
-            with io.open(path, 'w', encoding='utf-8') as f:
+            with open(path, 'w', encoding='utf-8') as f:
                 f.write(text)
         return path
 
@@ -56,23 +54,23 @@ class TestCli(object):
         assert result.exit_code == 1
 
     def test_import_and_report(self):
-        path = self.path('a.yaml', u'sites: [{name: shop, url: "http://a/"}]')
+        path = self.path('a.yaml', 'sites: [{name: shop, url: "http://a/"}]')
         assert self.call(cli.import_sites, path).output == '1 sites imported\n'
         store.save_check(Site.query.first(), OK)
         output = self.call(cli.report).output
         assert output.startswith('shop\n') and '12 ms' in output
 
     def test_unicode_names(self):
-        text = u'sites: [{name: %s, url: "http://a/"}]'
-        self.call(cli.import_sites, self.path('a.yaml', text % u'café'))
+        text = 'sites: [{name: %s, url: "http://a/"}]'
+        self.call(cli.import_sites, self.path('a.yaml', text % 'café'))
         with mock.patch('pingboard.runner.check', side_effect=[DOWN]):
-            assert u'café' in self.call(cli.check).output
-        assert u'café' in self.call(cli.report).output
-        result = self.call(cli.import_sites, self.path('a.yaml', text % u'b'))
-        assert u'not in file, paused: café' in result.output
+            assert 'café' in self.call(cli.check).output
+        assert 'café' in self.call(cli.report).output
+        result = self.call(cli.import_sites, self.path('a.yaml', text % 'b'))
+        assert 'not in file, paused: café' in result.output
 
     def test_import_bad_file(self):
-        result = self.call(cli.import_sites, self.path('a.yaml', u'sites:'))
+        result = self.call(cli.import_sites, self.path('a.yaml', 'sites:'))
         assert result.exit_code == 1
         assert 'needs a "sites" list' in result.output
 

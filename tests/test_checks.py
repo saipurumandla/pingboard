@@ -1,7 +1,6 @@
-# coding: utf-8
 import socket
+from unittest import mock
 
-import mock
 import requests
 
 from pingboard import checks
@@ -10,7 +9,8 @@ from pingboard import checks
 def get_returns(status, body=b'', encoding='utf-8'):
     response = mock.Mock(status_code=status, encoding=encoding)
     response.iter_content.return_value = iter([body])
-    return mock.patch('pingboard.checks.SafeSession.get', return_value=response)
+    return mock.patch('pingboard.checks.SafeSession.get',
+                      return_value=response)
 
 
 def get_raises(error):
@@ -27,12 +27,12 @@ def test_200_is_ok():
 
 
 def test_expected_text():
-    for body, encoding, ok in ((u'<p>café</p>'.encode('utf-8'), 'utf-8', True),
-                               (u'café'.encode('latin-1'), 'latin-1', True),
-                               (u'café'.encode('utf-8'), None, True),
+    for body, encoding, ok in (('<p>café</p>'.encode('utf-8'), 'utf-8', True),
+                               ('café'.encode('latin-1'), 'latin-1', True),
+                               ('café'.encode('utf-8'), None, True),
                                (b'other', 'utf-8', False)):
         with get_returns(200, body, encoding):
-            result = checks.check('http://a/', u'café')
+            result = checks.check('http://a/', 'café')
         assert result['ok'] == ok
         assert result['error'] == (None if ok else 'text not found')
 

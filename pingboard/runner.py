@@ -26,7 +26,7 @@ def lock(path):
     f = open(path, 'a')
     try:
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except IOError:
+    except OSError:
         return None
     return f
 

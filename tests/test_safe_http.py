@@ -1,11 +1,11 @@
 import socket
+import socketserver
 import threading
 import time
+from http.server import BaseHTTPRequestHandler
+from unittest import mock
 
-import mock
 import pytest
-from six.moves import socketserver
-from six.moves.BaseHTTPServer import BaseHTTPRequestHandler
 
 from pingboard import checks
 from pingboard.safe_http import connect, is_public
@@ -29,7 +29,7 @@ class Handler(BaseHTTPRequestHandler):
             while True:
                 self.wfile.write(b'x')
                 time.sleep(0.05)
-        except IOError:
+        except OSError:
             pass
 
     def log_message(self, *args):
@@ -85,7 +85,7 @@ def test_closed_port():
     s.bind(('127.0.0.1', 0))
     port = s.getsockname()[1]
     s.close()
-    pytest.raises(socket.error, connect, '127.0.0.1', port, 5, True)
+    pytest.raises(OSError, connect, '127.0.0.1', port, 5, True)
 
 
 def test_private_address_is_allowed(url):

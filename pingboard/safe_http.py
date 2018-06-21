@@ -9,7 +9,7 @@ from urllib3.exceptions import ConnectTimeoutError
 
 # is_private does not know these: provider nat, and ipv4 inside ipv6
 BLOCKED = [ipaddress.ip_network(net) for net in (
-    u'100.64.0.0/10', u'2002::/16', u'2001::/32', u'64:ff9b::/96')]
+    '100.64.0.0/10', '2002::/16', '2001::/32', '64:ff9b::/96')]
 
 
 class PrivateAddress(Exception):
@@ -17,7 +17,7 @@ class PrivateAddress(Exception):
 
 
 def is_public(address):
-    ip = ipaddress.ip_address(u'%s' % address.split('%')[0])
+    ip = ipaddress.ip_address(address.split('%')[0])
     if any(ip in net for net in BLOCKED):
         return False
     return not ip.is_private and not ip.is_multicast
@@ -35,7 +35,7 @@ def connect(host, port, timeout, allow_private=False):
             sock.settimeout(timeout)
             sock.connect(address)
             return sock
-        except socket.error as e:
+        except OSError as e:
             sock.close()
             error = e
     raise error
@@ -44,12 +44,12 @@ def connect(host, port, timeout, allow_private=False):
 class SafeSession(requests.Session):
 
     def __init__(self, allow_private=False):
-        super(SafeSession, self).__init__()
+        super().__init__()
         # a proxy from the environment would go around the check
         self.trust_env = False
         self.sockets = sockets = []
 
-        class Mixin(object):
+        class Mixin:
             def _new_conn(self):
                 try:
                     sock = connect(self.host, self.port, self.timeout,
@@ -82,10 +82,10 @@ class SafeSession(requests.Session):
         for sock in self.sockets:
             try:
                 sock.shutdown(socket.SHUT_RDWR)
-            except socket.error:
+            except OSError:
                 pass
 
     def close(self):
-        super(SafeSession, self).close()
+        super().close()
         for sock in self.sockets:
             sock.close()

@@ -1,9 +1,8 @@
-# coding: utf-8
 import os
 import time
 from datetime import date, datetime, timedelta
+from unittest import mock
 
-import mock
 import pytest
 
 from pingboard import store
@@ -14,7 +13,7 @@ DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 
 
 @pytest.mark.usefixtures('database')
-class TestStore(object):
+class TestStore:
 
     def add(self, name, url='http://a/'):
         site = Site(name=name, url=url)
@@ -27,13 +26,13 @@ class TestStore(object):
         assert Site.query.count() == 1
 
     def test_import_updates_and_pauses(self):
-        first = self.add(u'café').id
+        first = self.add('café').id
         self.add('old')
-        paused = store.import_sites([{'name': u'café', 'url': 'http://b/'},
+        paused = store.import_sites([{'name': 'café', 'url': 'http://b/'},
                                      {'name': 'new', 'url': 'http://n/'}])
         assert paused == ['old']
         assert [(s.name, s.url) for s in store.active_sites()] == (
-            [(u'café', 'http://b/'), ('new', 'http://n/')])
+            [('café', 'http://b/'), ('new', 'http://n/')])
         assert store.active_sites()[0].id == first
 
     def test_fails_in_row(self):

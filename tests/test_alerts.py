@@ -1,12 +1,10 @@
-# coding: utf-8
 import email
 import json
 import smtplib
-import socket
 from datetime import datetime
 from email.header import decode_header
+from unittest import mock
 
-import mock
 import pytest
 import requests
 import responses
@@ -34,20 +32,20 @@ def test_text():
 
 @mock.patch('pingboard.alerts.mail.smtplib.SMTP')
 def test_mail(smtp):
-    mail.send(MAIL, u'café is down', u'http://a/é')
+    mail.send(MAIL, 'café is down', 'http://a/é')
     sender, to, text = smtp.return_value.sendmail.call_args[0]
     assert sender == 'ping@example.com'
     assert to == ['a@example.com', 'b@example.com']
     msg = email.message_from_string(text)
     assert decode_header(msg['Subject']) == (
-        [(u'café is down'.encode('utf-8'), 'utf-8')])
-    assert msg.get_payload(decode=True).decode('utf-8') == u'http://a/é'
+        [('café is down'.encode('utf-8'), 'utf-8')])
+    assert msg.get_payload(decode=True).decode('utf-8') == 'http://a/é'
     assert not smtp.return_value.login.called
 
 
 @mock.patch('pingboard.alerts.mail.smtplib.SMTP')
 def test_unicode_in_addresses(smtp):
-    mail.send({'from': u'Café <a@b.c>', 'to': [u'Café <x@y.z>', 'q@y.z']},
+    mail.send({'from': 'Café <a@b.c>', 'to': ['Café <x@y.z>', 'q@y.z']},
               'a is down', 'b')
     sender, to, text = smtp.return_value.sendmail.call_args[0]
     assert (sender, to) == ('a@b.c', ['x@y.z', 'q@y.z'])
@@ -59,18 +57,18 @@ def test_unicode_in_addresses(smtp):
 
 @mock.patch('pingboard.alerts.mail.smtplib.SMTP')
 def test_long_subject_is_split(smtp):
-    mail.send(MAIL, u'é' * 100, 'b')
+    mail.send(MAIL, 'é' * 100, 'b')
     text = smtp.return_value.sendmail.call_args[0][2]
     assert max(len(line) for line in text.splitlines()) < 80
 
 
 @mock.patch('pingboard.alerts.mail.smtplib.SMTP')
 def test_unicode_in_error(smtp):
-    error = smtplib.SMTPDataError(550, u'non accepté'.encode('utf-8'))
+    error = smtplib.SMTPDataError(550, 'non accepté'.encode('utf-8'))
     smtp.return_value.sendmail.side_effect = error
     with pytest.raises(AlertError) as context:
         mail.send(MAIL, 'a', 'b')
-    assert context.value.args[0] == u'550 non accepté'
+    assert context.value.args[0] == '550 non accepté'
 
 
 @mock.patch('pingboard.alerts.mail.smtplib.SMTP')
@@ -92,7 +90,7 @@ def test_newline_in_subject(smtp):
 
 @mock.patch('pingboard.alerts.mail.smtplib.SMTP')
 def test_mail_error(smtp):
-    smtp.return_value.sendmail.side_effect = socket.error
+    smtp.return_value.sendmail.side_effect = OSError
     pytest.raises(AlertError, mail.send, MAIL, 'a', 'b')
     assert smtp.return_value.close.call_count == 1
 

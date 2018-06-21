@@ -1,4 +1,3 @@
-# coding: utf-8
 import re
 
 import pytest
@@ -10,7 +9,7 @@ from pingboard.views.admin import PAGE_SIZE
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 CONF = {'secret_key': 'x' * 32,
-        'admin_password_hash': auth.generate_password_hash(u'sésame-2015')}
+        'admin_password_hash': auth.generate_password_hash('sésame-2015')}
 
 
 def setup_module():
@@ -21,7 +20,7 @@ def text(response):
     return response.get_data(as_text=True)
 
 
-class TestPages(object):
+class TestPages:
 
     @pytest.fixture(autouse=True)
     def prepare(self, database):
@@ -41,7 +40,7 @@ class TestPages(object):
         return text(self.client.get(path))
 
     def login(self):
-        r = self.post('/login', password=u'sésame-2015')
+        r = self.post('/login', password='sésame-2015')
         assert r.status_code == 302
 
     def test_pages_need_login(self):
@@ -73,15 +72,15 @@ class TestPages(object):
 
     def test_add_and_edit(self):
         self.login()
-        r = self.post('/add', name=u'café', url='http://a/', public=1,
+        r = self.post('/add', name='café', url='http://a/', public=1,
                       interval=15, expect_text='buy')
         assert Site.query.get(1).expect_text == 'buy'
         assert r.headers['Location'].endswith('/site/1')
-        self.post('/site/1/edit', name=u'café', url='http://b/',
+        self.post('/site/1/edit', name='café', url='http://b/',
                   interval=60, alert_slack=1)
         row = Site.query.get(1)
         assert (row.name, row.url, row.public, row.interval) == (
-            (u'café', 'http://b/', False, 60))
+            ('café', 'http://b/', False, 60))
         assert row.expect_text is None
         assert (row.alert_mail, row.alert_slack) == (False, True)
 
@@ -89,11 +88,11 @@ class TestPages(object):
         self.login()
         self.add('shop')
         assert 'http or https' in text(self.post('/add', name='a',
-                                            url='ftp://a'))
+                                                 url='ftp://a'))
         assert 'already used' in text(self.post('/add', name='shop',
                                                 interval=5, url='http://a/'))
         assert 'an interval' in text(self.post('/add', name='a', interval=2,
-                                          url='http://a/'))
+                                               url='http://a/'))
 
     def test_status_of_sites(self):
         self.login()
@@ -115,10 +114,10 @@ class TestPages(object):
 
     def test_unicode_name(self):
         self.login()
-        site = self.add(u'café', public=True, expect_text=u'été')
-        store.save_check(site, dict(DOWN, error=u'café'))
+        site = self.add('café', public=True, expect_text='été')
+        store.save_check(site, dict(DOWN, error='café'))
         for url in ('/', '/site/1', '/site/1/edit', '/status'):
-            assert u'café' in self.page(url)
+            assert 'café' in self.page(url)
 
     def test_csrf_token_is_random(self):
         tokens = set()
@@ -161,7 +160,7 @@ class TestPages(object):
         self.post('/maintenance/1/end')
         assert 'down</td>' in self.page('/status')
         assert 'already over' in text(self.post('/site/1/maintenance', hours=2,
-                                           start='2001-01-01 10:00'))
+                                                start='2001-01-01 10:00'))
         assert self.post('/site/1/maintenance', hours=9999).status_code == 400
         assert self.post('/maintenance/9/end').status_code == 404
 

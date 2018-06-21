@@ -1,5 +1,4 @@
 import smtplib
-import socket
 from email.header import Header
 from email.mime.text import MIMEText
 from email.utils import formataddr, formatdate, parseaddr
@@ -16,7 +15,7 @@ def send(conf, subject, body):
 
     try:
         send_message(conf, msg.as_string())
-    except (smtplib.SMTPException, socket.error) as e:
+    except (smtplib.SMTPException, OSError) as e:
         raise AlertError(error_text(e))
 
 
@@ -36,8 +35,8 @@ def error_text(e):
         answer = e.smtp_error
         if isinstance(answer, bytes):
             answer = answer.decode('utf-8', 'replace')
-        return u'%d %s' % (e.smtp_code, answer)
-    return u'%s' % e
+        return '%d %s' % (e.smtp_code, answer)
+    return '%s' % e
 
 
 def send_message(conf, text):

@@ -1,8 +1,6 @@
-import binascii
-import os
+import secrets
 
 from flask import abort, current_app, redirect, request, session, url_for
-from six import string_types
 from werkzeug.security import (check_password_hash, generate_password_hash,
                                safe_str_cmp)
 
@@ -17,11 +15,10 @@ def setup(app, conf):
     if 'admin_password' in conf:
         raise ConfigError('admin_password is not used any more, run '
                           '"flask password" and save the hash')
-    if (not isinstance(password_hash, string_types) or
-            '$' not in password_hash):
+    if not isinstance(password_hash, str) or '$' not in password_hash:
         raise ConfigError('admin_password_hash is missing, make it with '
                           '"flask password"')
-    if not isinstance(secret, string_types) or len(secret) < 20:
+    if not isinstance(secret, str) or len(secret) < 20:
         raise ConfigError('secret_key needs 20 or more characters, in quotes')
     app.secret_key = secret
     app.config['SESSION_COOKIE_SECURE'] = bool(conf.get('https'))
@@ -37,8 +34,7 @@ def need_login():
 
 def csrf_token():
     if 'csrf' not in session:
-        session['csrf'] = binascii.hexlify(
-            os.urandom(16)).decode('ascii')
+        session['csrf'] = secrets.token_hex(16)
     return session['csrf']
 
 

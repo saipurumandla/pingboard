@@ -1,17 +1,17 @@
 # Install on a small server
 
-Written for Debian 8.
+Written for Ubuntu. Look first if `python3 --version` is 3.6 or newer.
 
 ## Packages and user
 
-    apt-get install python2.7 python-dev python-virtualenv build-essential git nginx
+    apt-get install python3-venv python3-dev build-essential git nginx
     adduser --system --group --home /opt/pingboard pingboard
 
 ## Code
 
     cd /opt/pingboard
     sudo -u pingboard git clone <repo url> .
-    sudo -u pingboard virtualenv env
+    sudo -u pingboard python3 -m venv env
     sudo -u pingboard env/bin/pip install -r requirements.txt
 
 ## Config
@@ -71,3 +71,8 @@ service does the checks now.
     sudo -u pingboard env/bin/pip install -r requirements.txt
     sudo -u pingboard FLASK_APP=pingboard env/bin/flask db upgrade
     systemctl restart pingboard
+
+From a version with Python 2, move the old `env` away first and make a new one:
+
+    mv env env.old
+    sudo -u pingboard python3 -m venv env

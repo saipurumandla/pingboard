@@ -1,5 +1,4 @@
 import yaml
-from six import string_types
 
 from pingboard import store
 
@@ -13,7 +12,7 @@ def read_yaml(path):
         # bytes, yaml knows it is utf-8 and python 3 can guess wrong
         with open(path, 'rb') as f:
             data = yaml.safe_load(f)
-    except IOError as e:
+    except OSError as e:
         raise ConfigError('cannot read %s: %s' % (path, e.strerror))
     except yaml.YAMLError as e:
         raise ConfigError('%s is not valid yaml: %s' % (path, e))
@@ -36,7 +35,7 @@ def load_config(path):
 def check_mail(mail):
     if not isinstance(mail, dict):
         raise ConfigError('mail: needs from and to')
-    if isinstance(mail.get('to'), string_types):
+    if isinstance(mail.get('to'), str):
         mail['to'] = [mail['to']]
     if not mail.get('from') or not mail.get('to'):
         raise ConfigError('mail: needs from and to')
@@ -46,8 +45,7 @@ def check_mail(mail):
 
 def check_slack(slack):
     webhook = slack.get('webhook') if isinstance(slack, dict) else None
-    if (not isinstance(webhook, string_types) or
-            not webhook.startswith('http')):
+    if not isinstance(webhook, str) or not webhook.startswith('http'):
         raise ConfigError('slack: webhook must be an url')
 
 
