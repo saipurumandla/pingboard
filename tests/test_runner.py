@@ -71,6 +71,15 @@ class TestAlerts:
         Maintenance.query.first().ends_at = utc_now()
         assert self.run(DOWN, OK) == ['a is down', 'a is back']
 
+    def test_one_warning_for_one_certificate(self):
+        good = dict(OK, cert_end=utc_now() + timedelta(days=20))
+        soon = dict(OK, cert_end=utc_now() + timedelta(days=10))
+        assert self.run(good, soon, soon, mail='down') == []
+        assert self.run(soon, soon, DOWN, soon) == (
+            ['a: certificate ends soon'])
+        soon = dict(OK, cert_end=utc_now() + timedelta(days=12))
+        assert self.run(good, soon) == ['a: certificate ends soon']
+
     def test_no_mail_config(self):
         self.conf.clear()
         assert self.run(DOWN, DOWN) == []

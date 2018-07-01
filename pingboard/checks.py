@@ -5,6 +5,7 @@ from threading import Timer
 
 import requests
 
+from pingboard.certs import end_date
 from pingboard.safe_http import PrivateAddress, SafeSession
 
 TIMEOUT = 10
@@ -15,7 +16,8 @@ USER_AGENT = 'pingboard/0.1'
 
 
 def check(url, expect_text=None, ok_codes=(200,), allow_private=False):
-    result = {'ok': False, 'status_code': None, 'ms': None, 'error': None}
+    result = {'ok': False, 'status_code': None, 'ms': None, 'error': None,
+              'cert_end': None}
     # a redirect is followed, but not when it is the expected answer
     follow = not any(300 <= code < 400 for code in ok_codes)
     session = SafeSession(allow_private)
@@ -44,6 +46,8 @@ def check(url, expect_text=None, ok_codes=(200,), allow_private=False):
         result['error'] = e.__class__.__name__
     finally:
         timer.cancel()
+        if session.certs:
+            result['cert_end'] = end_date(session.certs[0])
         session.close()
     if not result['ok'] and time.time() - start >= TOTAL_TIMEOUT:
         result['error'] = 'timeout'

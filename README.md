@@ -6,6 +6,7 @@ down.
 - own interval for each site, from 1 minute to 1 hour
 - checks status code, response time and a text in the page
 - uptime, outages and a chart for the response time
+- warning 14 days before a certificate ends
 - maintenance without alerts
 - public status page that shows only name and state
 

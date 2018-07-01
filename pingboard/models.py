@@ -25,6 +25,7 @@ class Site(db.Model):
     expect_status = db.Column(db.String(50), nullable=False, default='200')
     alert_mail = db.Column(db.Boolean, nullable=False, default=True)
     alert_slack = db.Column(db.Boolean, nullable=False, default=True)
+    cert_end = db.Column(db.DateTime)
 
     def state(self, last, now=None):
         if self.paused:
@@ -96,6 +97,15 @@ class SentAlert(db.Model):
     # down or up
     kind = db.Column(db.String(10), nullable=False)
     sent_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+
+class CertWarning(db.Model):
+    __tablename__ = 'cert_warnings'
+
+    id = db.Column(db.Integer, primary_key=True)
+    site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
+    channel = db.Column(db.String(20), nullable=False)
+    cert_end = db.Column(db.DateTime, nullable=False)
 
 
 class Maintenance(db.Model):

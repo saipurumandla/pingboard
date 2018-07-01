@@ -1,6 +1,8 @@
+from functools import partial
+
 from flask import current_app
 
-from pingboard import store
+from pingboard import certs, store
 from pingboard.alerts import mail, slack
 from pingboard.alerts.error import AlertError
 
@@ -16,17 +18,25 @@ def notify(conf, site, broken):
             continue
         if not getattr(site, 'alert_' + channel):
             continue
-        for outage, kind in store.alerts_to_send(site.id, channel):
+        for title, text, done in messages(site, channel):
             try:
-                module.send(conf[channel], subject(site, kind),
-                            body(site, outage))
+                module.send(conf[channel], title, text)
             except AlertError as e:
                 current_app.logger.error('%s not sent: %s', channel,
                                          e.args[0])
                 # skip it for the rest, next run will try again
                 broken.add(channel)
                 break
-            store.save_sent(outage, channel, kind)
+            done()
+
+
+def messages(site, channel):
+    for outage, kind in store.alerts_to_send(site.id, channel):
+        yield (subject(site, kind), body(site, outage),
+               partial(store.save_sent, outage, channel, kind))
+    if certs.need_warning(site, channel):
+        yield (f'{site.name}: certificate ends soon', cert_body(site),
+               partial(certs.save_warning, site, channel))
 
 
 def subject(site, kind):
@@ -40,3 +50,9 @@ def body(site, outage):
         lines.append('ok again at %s UTC, after %s' % (outage.ended_at,
                                                        outage.length()))
     return '\n'.join(lines)
+
+
+def cert_body(site):
+    days = max(certs.days_left(site.cert_end), 0)
+    return (f'{site.url}\ncertificate ends at {site.cert_end} UTC, '
+            f'{days} days left')

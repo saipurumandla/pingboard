@@ -75,6 +75,11 @@ def import_sites(sites):
 
 
 def save_check(site, result):
+    result = dict(result)
+    cert_end = result.pop('cert_end', None)
+    # keep the old date when the site did not answer
+    if cert_end or result['ok']:
+        site.cert_end = cert_end
     last = Check(site_id=site.id, **result)
     db.session.add(last)
     db.session.commit()

@@ -48,6 +48,7 @@ class SafeSession(requests.Session):
         # a proxy from the environment would go around the check
         self.trust_env = False
         self.sockets = sockets = []
+        self.certs = certs = []
 
         class Mixin:
             def _new_conn(self):
@@ -64,7 +65,9 @@ class SafeSession(requests.Session):
             pass
 
         class SafeHTTPS(Mixin, VerifiedHTTPSConnection):
-            pass
+            def connect(self):
+                super().connect()
+                certs.append(self.sock.getpeercert())
 
         class HTTPPool(HTTPConnectionPool):
             ConnectionCls = SafeHTTP

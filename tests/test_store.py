@@ -44,6 +44,15 @@ class TestStore:
             store.save_check(other, OK)
             assert store.fails_in_row(site.id).count() == expected
 
+    def test_certificate_date(self):
+        site = self.add('a', 'https://a/')
+        end = datetime(2018, 9, 1)
+        store.save_check(site, dict(OK, cert_end=end))
+        store.save_check(site, DOWN)
+        assert site.cert_end == end
+        store.save_check(site, OK)
+        assert site.cert_end is None
+
     def test_outage(self):
         site = self.add('a')
         outages = []
