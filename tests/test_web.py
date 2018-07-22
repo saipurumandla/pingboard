@@ -1,9 +1,10 @@
 import re
+from datetime import timedelta
 
 import pytest
 
 from pingboard import app, auth, store
-from pingboard.models import Site
+from pingboard.models import Site, utc_now
 from pingboard.views.admin import PAGE_SIZE
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
@@ -141,6 +142,17 @@ class TestPages:
             assert '<strong>%s<' % name in self.page(
                 '/site/1?range=' + name)
         assert '<strong>day<' in self.page('/site/1?range=x')
+
+    def test_certificate_date(self):
+        self.login()
+        site = self.add('shop')
+        assert 'Certificate' not in self.page('/site/1')
+        for days, expected in ((30.5, '<p>Certificate ends'),
+                               (30.5, '30 days left'),
+                               (5, '<p class="down">Certificate ends'),
+                               (-1, 'too late')):
+            site.cert_end = utc_now() + timedelta(days=days)
+            assert expected in self.page('/site/1')
 
     def test_pause(self):
         self.login()

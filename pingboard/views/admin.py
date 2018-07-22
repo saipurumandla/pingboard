@@ -2,7 +2,7 @@ from flask import (Blueprint, abort, redirect, render_template, request,
                    url_for)
 from werkzeug.exceptions import NotFound
 
-from pingboard import auth, store
+from pingboard import auth, certs, store
 from pingboard.models import INTERVALS, Maintenance, Site, db, utc_now
 
 PAGE_SIZE = 100
@@ -45,7 +45,9 @@ def site(site_id):
     chart_range = request.args.get('range')
     if chart_range not in store.CHART_RANGES:
         chart_range = 'day'
+    cert_days = row.cert_end and certs.days_left(row.cert_end)
     return render_template('site.html', site=row, checks=checks, older=older,
+                           cert_days=cert_days, warn_days=certs.WARN_DAYS,
                            chart=store.chart(row, chart_range),
                            chart_range=chart_range,
                            outages=store.outages(site_id),
