@@ -5,8 +5,9 @@ from datetime import datetime, timedelta
 from sqlalchemy import Integer, cast, func
 from sqlalchemy.exc import IntegrityError
 
-from pingboard.models import (Check, Maintenance, Outage, SentAlert, Site, db,
-                              utc_now)
+from pingboard.checks import split_port
+from pingboard.models import (KINDS, Check, Maintenance, Outage, SentAlert,
+                              Site, db, utc_now)
 
 FAILS_FOR_OUTAGE = 2
 
@@ -19,13 +20,17 @@ def to_utc(local):
     return datetime.utcfromtimestamp(time.mktime(local.timetuple()))
 
 
-def clean_site(name, url):
+def clean_site(name, url, kind='http'):
+    if kind not in KINDS:
+        raise ValueError('kind of check is not known')
     if not isinstance(name, str) or not name.strip():
         raise ValueError('name is missing')
     if not isinstance(url, str) or not url.strip():
         raise ValueError('url is missing')
     url = url.strip()
-    if not url.lower().startswith(('http://', 'https://')):
+    if kind == 'tcp':
+        split_port(url)
+    elif not url.lower().startswith(('http://', 'https://')):
         raise ValueError('url must start with http or https')
     name = ' '.join(name.split())
     if len(name) > 100 or len(url) > 500:
@@ -66,6 +71,7 @@ def import_sites(sites):
             site = Site(name=values['name'])
             db.session.add(site)
         site.url = values['url']
+        site.kind = values['kind']
         site.paused = False
     paused = [site for site in active_sites() if site.name not in names]
     db.session.commit()

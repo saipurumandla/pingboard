@@ -30,7 +30,7 @@ class TestAlerts:
                             name + ' ' + subject)
             return sender
 
-        with mock.patch('pingboard.runner.check', side_effect=results), \
+        with mock.patch('pingboard.runner.check_site', side_effect=results), \
                 mock.patch('pingboard.alerts.mail.send', send('mail')), \
                 mock.patch('pingboard.alerts.slack.send', send('slack')):
             for _ in results:
@@ -93,7 +93,7 @@ class TestAlerts:
 
     def test_paused_site_is_not_checked(self):
         Site.query.first().paused = True
-        with mock.patch('pingboard.runner.check') as check:
+        with mock.patch('pingboard.runner.check_site') as check:
             list(runner.run(self.conf, store.active_sites()))
         assert check.called is False
 

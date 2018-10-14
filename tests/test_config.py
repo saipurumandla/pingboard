@@ -33,11 +33,14 @@ class TestConfig:
     def test_load_sites(self):
         path = self.path('a.yaml',
                          'sites: [{name: " a  b", url: "http://a/"}]')
-        assert config.load_sites(path) == [{'name': 'a b', 'url': 'http://a/'}]
+        assert config.load_sites(path) == [
+            {'name': 'a b', 'url': 'http://a/', 'kind': 'http'}]
 
     def test_bad_sites(self):
         for text in ('', 'sites: []', 'sites: [a]', 'sites: [{name: a}]',
                      'sites: [{name: a, url: "file:///etc/passwd"}]',
+                     'sites: [{name: a, kind: x, url: "http://a"}]',
+                     'sites: [{name: a, kind: tcp, url: "http://a"}]',
                      'sites: [{name: a, url: "http://a"},'
                      ' {name: a, url: "http://b"}]'):
             path = self.path('a.yaml', text)

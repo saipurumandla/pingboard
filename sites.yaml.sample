@@ -3,3 +3,6 @@ sites:
     url: http://example.com/
   - name: python
     url: https://www.python.org/
+  - name: mail
+    kind: tcp
+    url: mail.example.com:25

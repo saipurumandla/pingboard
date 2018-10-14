@@ -3,7 +3,7 @@ from flask import (Blueprint, abort, redirect, render_template, request,
 from werkzeug.exceptions import NotFound
 
 from pingboard import auth, certs, store
-from pingboard.models import INTERVALS, Maintenance, Site, db, utc_now
+from pingboard.models import INTERVALS, KINDS, Maintenance, Site, db, utc_now
 
 PAGE_SIZE = 100
 MAINTENANCE_HOURS = (1, 2, 4, 8, 24)
@@ -47,6 +47,7 @@ def site(site_id):
         chart_range = 'day'
     cert_days = row.cert_end and certs.days_left(row.cert_end)
     return render_template('site.html', site=row, checks=checks, older=older,
+                           kinds=KINDS,
                            cert_days=cert_days, warn_days=certs.WARN_DAYS,
                            chart=store.chart(row, chart_range),
                            chart_range=chart_range,
@@ -70,6 +71,7 @@ def edit(site_id):
 def save_form(title, row):
     error = None
     form = {'name': row.name, 'url': row.url, 'public': row.public,
+            'kind': row.kind or 'http',
             'interval': row.interval or 5,
             'expect_text': row.expect_text or '',
             'expect_status': row.expect_status or '200',
@@ -79,6 +81,7 @@ def save_form(title, row):
     if request.method == 'POST':
         form = {'name': request.form.get('name', ''),
                 'url': request.form.get('url', ''),
+                'kind': request.form.get('kind', 'http'),
                 'public': 'public' in request.form,
                 'interval': request.form.get('interval', type=int),
                 'expect_text': request.form.get('expect_text', '').strip(),
@@ -86,7 +89,9 @@ def save_form(title, row):
                 'alert_mail': 'alert_mail' in request.form,
                 'alert_slack': 'alert_slack' in request.form}
         try:
-            row.name, row.url = store.clean_site(form['name'], form['url'])
+            row.name, row.url = store.clean_site(form['name'], form['url'],
+                                                 form['kind'])
+            row.kind = form['kind']
             if form['interval'] not in INTERVALS:
                 raise ValueError('choose an interval from the list')
             row.expect_status = store.clean_codes(form['expect_status'])
@@ -100,7 +105,7 @@ def save_form(title, row):
         except ValueError as e:
             error = e
     return render_template('form.html', title=title, site=form, error=error,
-                           intervals=INTERVALS)
+                           intervals=INTERVALS, kinds=KINDS)
 
 
 @bp.route('/site/<int:site_id>/pause', methods=['POST'])

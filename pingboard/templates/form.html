@@ -7,12 +7,19 @@
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   <p><label for="name">Name</label><br>
   <input id="name" type="text" name="name" maxlength="100" required value="{{ site.name }}"></p>
-  <p><label for="url">Url</label><br>
-  <input id="url" name="url" type="url" maxlength="500" required value="{{ site.url }}" placeholder="http://"></p>
-  <p><label for="expect_status">Status codes that are ok</label><br>
+  <p><label for="kind">What to check</label><br>
+  <select id="kind" name="kind">
+    {% for value, text in kinds.items() %}
+    <option value="{{ value }}"{% if value == site.kind %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select></p>
+  <p><label for="url">Address</label><br>
+  <input id="url" name="url" type="text" maxlength="500" required value="{{ site.url }}"><br>
+  <span class="note">Like https://example.com/ for a web page, mail.example.com:25 for a port.</span></p>
+  <p class="http"><label for="expect_status">Status codes that are ok</label><br>
   <input id="expect_status" name="expect_status" type="text" maxlength="50" value="{{ site.expect_status }}"><br>
   <span class="note">For example 200, 401. Redirects are followed, but not when a code like 301 is in the list.</span></p>
-  <p><label for="expect_text">Text that must be in the page</label><br>
+  <p class="http"><label for="expect_text">Text that must be in the page</label><br>
   <input id="expect_text" name="expect_text" type="text" maxlength="200" value="{{ site.expect_text }}"><br>
   <span class="note">Can be empty. Only the first 512 KB are read.</span></p>
   <p><label for="interval">Check every</label><br>
@@ -28,4 +35,7 @@
   Show name and state on the public status page</label></p>
   <p><button type="submit">Save</button></p>
 </form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='form.js') }}"></script>
 {% endblock %}

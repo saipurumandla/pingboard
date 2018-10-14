@@ -8,6 +8,7 @@ from unittest import mock
 import pytest
 
 from pingboard import checks
+from pingboard.models import Site
 from pingboard.safe_http import connect, is_public
 
 
@@ -86,6 +87,20 @@ def test_closed_port():
     port = s.getsockname()[1]
     s.close()
     pytest.raises(OSError, connect, '127.0.0.1', port, 5, True)
+
+
+def test_port(url):
+    address = url[7:].strip('/')
+    site = Site(kind='tcp', url=address)
+    assert checks.check_site(site)['error'] == 'private address'
+    result = checks.check_site(site, allow_private=True)
+    assert result['ok'] is True and result['ms'] >= 0
+
+
+def test_port_timeout():
+    with mock.patch('pingboard.checks.connect', side_effect=socket.timeout):
+        assert checks.check_port('a:1') == {'ok': False, 'ms': None,
+                                            'error': 'timeout'}
 
 
 def test_private_address_is_allowed(url):

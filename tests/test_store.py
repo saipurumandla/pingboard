@@ -28,11 +28,12 @@ class TestStore:
     def test_import_updates_and_pauses(self):
         first = self.add('café').id
         self.add('old')
-        paused = store.import_sites([{'name': 'café', 'url': 'http://b/'},
-                                     {'name': 'new', 'url': 'http://n/'}])
+        paused = store.import_sites([
+            {'name': 'café', 'url': 'http://b/', 'kind': 'http'},
+            {'name': 'new', 'url': 'n:25', 'kind': 'tcp'}])
         assert paused == ['old']
         assert [(s.name, s.url) for s in store.active_sites()] == (
-            [('café', 'http://b/'), ('new', 'http://n/')])
+            [('café', 'http://b/'), ('new', 'n:25')])
         assert store.active_sites()[0].id == first
 
     def test_fails_in_row(self):
@@ -156,6 +157,14 @@ def test_clean_site():
                       ('a', 'javascript:alert(1)'), (None, None),
                       ('a' * 101, 'http://a/')):
         pytest.raises(ValueError, store.clean_site, name, url)
+
+
+def test_clean_port():
+    for url in ('mail.example.com:25', '10.0.0.5:1', '[::1]:65535'):
+        assert store.clean_site('a', url, 'tcp') == ('a', url)
+    for url in ('mail', 'mail:', ':25', 'mail:0', 'mail:65536', 'a b:25',
+                'http://a:25', '::1:25', 'mail:25/x'):
+        pytest.raises(ValueError, store.clean_site, 'a', url, 'tcp')
 
 
 def test_clean_codes():

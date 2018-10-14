@@ -6,7 +6,7 @@ from datetime import timedelta
 from flask import current_app
 
 from pingboard import alerts, store
-from pingboard.checks import check
+from pingboard.checks import check_site
 from pingboard.models import utc_now
 
 # seconds between two looks for sites to check
@@ -45,8 +45,7 @@ def due_sites(now=None):
 def run(conf, sites):
     broken = set()
     for site in sites:
-        result = check(site.url, site.expect_text, site.ok_codes(),
-                       bool(conf.get('allow_private')))
+        result = check_site(site, bool(conf.get('allow_private')))
         last = store.save_check(site, result)
         if not last.ok:
             current_app.logger.warning('%s is down: %s', site.name, last.error)

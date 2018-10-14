@@ -85,6 +85,15 @@ class TestPages:
         assert row.expect_text is None
         assert (row.alert_mail, row.alert_slack) == (False, True)
 
+    def test_port(self):
+        self.login()
+        self.post('/add', name='mail', kind='tcp', url='m.example.com:25',
+                  interval=5)
+        assert Site.query.get(1).kind == 'tcp'
+        assert 'href="m.example.com' not in self.page('/site/1')
+        assert 'mail.example.com:25' in text(
+            self.post('/add', name='b', kind='tcp', url='http://a/'))
+
     def test_bad_site(self):
         self.login()
         self.add('shop')

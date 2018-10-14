@@ -1,3 +1,4 @@
+import re
 import socket
 import time
 from contextlib import closing
@@ -6,13 +7,45 @@ from threading import Timer
 import requests
 
 from pingboard.certs import end_date
-from pingboard.safe_http import PrivateAddress, SafeSession
+from pingboard.safe_http import PrivateAddress, SafeSession, connect
 
 TIMEOUT = 10
 # for everything, a slow server can send one byte at a time
 TOTAL_TIMEOUT = 30
 MAX_BODY = 512 * 1024
 USER_AGENT = 'pingboard/0.1'
+
+
+def check_site(site, allow_private=False):
+    if site.kind == 'tcp':
+        return check_port(site.url, allow_private)
+    return check(site.url, site.expect_text, site.ok_codes(), allow_private)
+
+
+def split_port(address):
+    host, _, port = address.rpartition(':')
+    if not re.match(r'[\w.-]+$|\[[0-9a-fA-F:.]+\]$', host):
+        raise ValueError('address must be like mail.example.com:25')
+    if not re.match('[0-9]{1,5}$', port) or not 0 < int(port) < 65536:
+        raise ValueError('port must be from 1 to 65535')
+    return host.strip('[]'), int(port)
+
+
+def check_port(address, allow_private=False):
+    result = {'ok': False, 'ms': None, 'error': None}
+    start = time.time()
+    try:
+        host, port = split_port(address)
+        connect(host, port, TIMEOUT, allow_private).close()
+        result['ms'] = int((time.time() - start) * 1000)
+        result['ok'] = True
+    except socket.timeout:
+        result['error'] = 'timeout'
+    except PrivateAddress:
+        result['error'] = 'private address'
+    except Exception as e:
+        result['error'] = e.__class__.__name__
+    return result
 
 
 def check(url, expect_text=None, ok_codes=(200,), allow_private=False):

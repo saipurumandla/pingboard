@@ -58,8 +58,9 @@ def load_sites(path):
         if not isinstance(site, dict):
             raise ConfigError('site %d: needs name and url' % n)
         try:
-            site['name'], site['url'] = store.clean_site(site.get('name'),
-                                                         site.get('url'))
+            site.setdefault('kind', 'http')
+            site['name'], site['url'] = store.clean_site(
+                site.get('name'), site.get('url'), site['kind'])
         except ValueError as e:
             raise ConfigError('site %d: %s' % (n, e))
         if site['name'] in names:

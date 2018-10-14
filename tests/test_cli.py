@@ -36,7 +36,7 @@ class TestCli:
     def test_check(self):
         for name in ('one', 'two'):
             store.save_site(Site(name=name, url='http://a/'))
-        with mock.patch('pingboard.runner.check', side_effect=[OK, DOWN]):
+        with mock.patch('pingboard.runner.check_site', side_effect=[OK, DOWN]):
             result = self.call(cli.check, '-q')
         assert result.exit_code == 1
         assert 'two' in result.output and 'one' not in result.output
@@ -63,7 +63,7 @@ class TestCli:
     def test_unicode_names(self):
         text = 'sites: [{name: %s, url: "http://a/"}]'
         self.call(cli.import_sites, self.path('a.yaml', text % 'café'))
-        with mock.patch('pingboard.runner.check', side_effect=[DOWN]):
+        with mock.patch('pingboard.runner.check_site', side_effect=[DOWN]):
             assert 'café' in self.call(cli.check).output
         assert 'café' in self.call(cli.report).output
         result = self.call(cli.import_sites, self.path('a.yaml', text % 'b'))
