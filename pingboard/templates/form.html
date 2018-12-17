@@ -15,13 +15,19 @@
   </select></p>
   <p><label for="url">Address</label><br>
   <input id="url" name="url" type="text" maxlength="500" required value="{{ site.url }}"><br>
-  <span class="note">Like https://example.com/ for a web page, mail.example.com:25 for a port.</span></p>
-  <p class="http"><label for="expect_status">Status codes that are ok</label><br>
+  <span class="note">Like https://example.com/ for a web page, mail.example.com:25 for a port, example.com for a dns record.</span></p>
+  <p data-kind="dns"><label for="record">Record</label><br>
+  <select id="record" name="record">
+    {% for name in records %}
+    <option{% if name == site.record %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select></p>
+  <p data-kind="http"><label for="expect_status">Status codes that are ok</label><br>
   <input id="expect_status" name="expect_status" type="text" maxlength="50" value="{{ site.expect_status }}"><br>
   <span class="note">For example 200, 401. Redirects are followed, but not when a code like 301 is in the list.</span></p>
-  <p class="http"><label for="expect_text">Text that must be in the page</label><br>
+  <p data-kind="http dns"><label for="expect_text">Text in the page, or value of the record</label><br>
   <input id="expect_text" name="expect_text" type="text" maxlength="200" value="{{ site.expect_text }}"><br>
-  <span class="note">Can be empty. Only the first 512 KB are read.</span></p>
+  <span class="note">Can be empty. Of a page only the first 512 KB are read. A MX value is like 10 mail.example.com.</span></p>
   <p><label for="interval">Check every</label><br>
   <select id="interval" name="interval">
     {% for n in intervals %}

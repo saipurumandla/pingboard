@@ -3,7 +3,8 @@ from datetime import datetime, timedelta
 from flask_sqlalchemy import SQLAlchemy
 
 # minutes
-KINDS = {'http': 'web page', 'tcp': 'port'}
+KINDS = {'http': 'web page', 'tcp': 'port', 'dns': 'dns record'}
+RECORDS = ('A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT')
 INTERVALS = (1, 5, 15, 30, 60)
 
 db = SQLAlchemy()
@@ -19,8 +20,9 @@ class Site(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False, unique=True)
     kind = db.Column(db.String(10), nullable=False, default='http')
-    # host:port when kind is tcp
+    # host:port when kind is tcp, only a name when it is dns
     url = db.Column(db.String(500), nullable=False)
+    record = db.Column(db.String(10), nullable=False, default='A')
     paused = db.Column(db.Boolean, nullable=False, default=False)
     public = db.Column(db.Boolean, nullable=False, default=False)
     interval = db.Column(db.Integer, nullable=False, default=5)

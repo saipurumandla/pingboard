@@ -7,6 +7,7 @@ from threading import Timer
 import requests
 
 from pingboard.certs import end_date
+from pingboard.dns_check import check_dns
 from pingboard.safe_http import PrivateAddress, SafeSession, connect
 
 TIMEOUT = 10
@@ -19,6 +20,8 @@ USER_AGENT = 'pingboard/0.1'
 def check_site(site, allow_private=False):
     if site.kind == 'tcp':
         return check_port(site.url, allow_private)
+    if site.kind == 'dns':
+        return check_dns(site.url, site.record, site.expect_text)
     return check(site.url, site.expect_text, site.ok_codes(), allow_private)
 
 

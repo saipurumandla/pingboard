@@ -94,6 +94,16 @@ class TestPages:
         assert 'mail.example.com:25' in text(
             self.post('/add', name='b', kind='tcp', url='http://a/'))
 
+    def test_dns(self):
+        self.login()
+        self.post('/add', name='name', kind='dns', url='example.com',
+                  interval=5, record='MX', expect_text='10 m.example.com')
+        page = self.page('/site/1')
+        assert 'dns record MX' in page and '10 m.example.com' in page
+        assert 'from the list' in text(
+            self.post('/add', name='b', kind='dns', url='example.com',
+                      interval=5, record='ANY'))
+
     def test_bad_site(self):
         self.login()
         self.add('shop')

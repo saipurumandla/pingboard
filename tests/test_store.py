@@ -167,6 +167,13 @@ def test_clean_port():
         pytest.raises(ValueError, store.clean_site, 'a', url, 'tcp')
 
 
+def test_clean_dns_name():
+    for url in ('example.com', '_dmarc.example.com.'):
+        assert store.clean_site('a', url, 'dns') == ('a', url)
+    for url in ('localhost', 'http://a.com', 'a..com', '.com', 'a.com/x'):
+        pytest.raises(ValueError, store.clean_site, 'a', url, 'dns')
+
+
 def test_clean_codes():
     assert store.clean_codes('') == '200'
     assert store.clean_codes(' 200,401 ,') == '200, 401'

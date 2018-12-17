@@ -6,6 +6,7 @@ from sqlalchemy import Integer, cast, func
 from sqlalchemy.exc import IntegrityError
 
 from pingboard.checks import split_port
+from pingboard.dns_check import clean_name
 from pingboard.models import (KINDS, Check, Maintenance, Outage, SentAlert,
                               Site, db, utc_now)
 
@@ -30,6 +31,8 @@ def clean_site(name, url, kind='http'):
     url = url.strip()
     if kind == 'tcp':
         split_port(url)
+    elif kind == 'dns':
+        clean_name(url)
     elif not url.lower().startswith(('http://', 'https://')):
         raise ValueError('url must start with http or https')
     name = ' '.join(name.split())

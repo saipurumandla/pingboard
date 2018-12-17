@@ -3,7 +3,8 @@ from flask import (Blueprint, abort, redirect, render_template, request,
 from werkzeug.exceptions import NotFound
 
 from pingboard import auth, certs, store
-from pingboard.models import INTERVALS, KINDS, Maintenance, Site, db, utc_now
+from pingboard.models import (INTERVALS, KINDS, RECORDS, Maintenance, Site, db,
+                              utc_now)
 
 PAGE_SIZE = 100
 MAINTENANCE_HOURS = (1, 2, 4, 8, 24)
@@ -71,7 +72,7 @@ def edit(site_id):
 def save_form(title, row):
     error = None
     form = {'name': row.name, 'url': row.url, 'public': row.public,
-            'kind': row.kind or 'http',
+            'kind': row.kind or 'http', 'record': row.record or 'A',
             'interval': row.interval or 5,
             'expect_text': row.expect_text or '',
             'expect_status': row.expect_status or '200',
@@ -82,6 +83,7 @@ def save_form(title, row):
         form = {'name': request.form.get('name', ''),
                 'url': request.form.get('url', ''),
                 'kind': request.form.get('kind', 'http'),
+                'record': request.form.get('record', 'A'),
                 'public': 'public' in request.form,
                 'interval': request.form.get('interval', type=int),
                 'expect_text': request.form.get('expect_text', '').strip(),
@@ -94,6 +96,9 @@ def save_form(title, row):
             row.kind = form['kind']
             if form['interval'] not in INTERVALS:
                 raise ValueError('choose an interval from the list')
+            if form['record'] not in RECORDS:
+                raise ValueError('choose a dns record from the list')
+            row.record = form['record']
             row.expect_status = store.clean_codes(form['expect_status'])
             row.public = form['public']
             row.interval = form['interval']
@@ -105,7 +110,7 @@ def save_form(title, row):
         except ValueError as e:
             error = e
     return render_template('form.html', title=title, site=form, error=error,
-                           intervals=INTERVALS, kinds=KINDS)
+                           intervals=INTERVALS, kinds=KINDS, records=RECORDS)
 
 
 @bp.route('/site/<int:site_id>/pause', methods=['POST'])

@@ -3,7 +3,7 @@
 {% block content %}
 <h1>{{ site.name }}</h1>
 <p class="url">{% if site.kind == 'http' %}<a href="{{ site.url }}">{{ site.url }}</a>{% else %}{{ site.url }}{% endif %}<br>
-{{ kinds[site.kind] }}, checked every {{ site.interval }} min{% if site.kind == 'http' %}{% if site.expect_status != '200' %}, ok is status {{ site.expect_status }}{% endif %}{% if site.expect_text %}, must have the text "{{ site.expect_text }}"{% endif %}{% endif %}
+{{ kinds[site.kind] }}{% if site.kind == 'dns' %} {{ site.record }}{% endif %}, checked every {{ site.interval }} min{% if site.kind == 'http' and site.expect_status != '200' %}, ok is status {{ site.expect_status }}{% endif %}{% if site.kind != 'tcp' and site.expect_text %}, must have "{{ site.expect_text }}"{% endif %}
 {% if not site.alert_mail and not site.alert_slack %}<br>no alerts for this site{% endif %}</p>
 {% if site.cert_end %}
 <p{% if cert_days < warn_days %} class="down"{% endif %}>Certificate ends {{ site.cert_end|local }}{% if cert_days >= 0 %}, {{ cert_days }} days left{% else %}, too late{% endif %}</p>

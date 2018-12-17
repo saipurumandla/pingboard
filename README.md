@@ -4,7 +4,7 @@ Checks if your sites are up and sends an email or a Slack message when one goes
 down.
 
 - own interval for each site, from 1 minute to 1 hour
-- checks web pages (status code, text in the page) and open ports
+- checks web pages (status code, text in the page), open ports and dns records
 - response time of every check
 - uptime, outages and a chart for the response time
 - warning 14 days before a certificate ends
