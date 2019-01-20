@@ -3,7 +3,7 @@ from datetime import datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from pingboard import runner
+from pingboard import runner, totals
 
 
 def start(app, conf):
@@ -14,6 +14,9 @@ def start(app, conf):
     scheduler = BackgroundScheduler(timezone='UTC')
     scheduler.lock_file = lock_file
     scheduler.add_job(run, 'interval', args=[app, conf], seconds=runner.TICK,
+                      max_instances=1, coalesce=True,
+                      next_run_time=datetime.utcnow())
+    scheduler.add_job(clean, 'interval', args=[app, conf], hours=1,
                       max_instances=1, coalesce=True,
                       next_run_time=datetime.utcnow())
     scheduler.start()
@@ -28,3 +31,11 @@ def run(app, conf):
                 pass
         except Exception:
             app.logger.exception('checks stopped')
+
+
+def clean(app, conf):
+    with app.app_context():
+        try:
+            totals.run(conf)
+        except Exception:
+            app.logger.exception('daily totals stopped')

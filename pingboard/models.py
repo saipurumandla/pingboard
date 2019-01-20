@@ -121,3 +121,15 @@ class Maintenance(db.Model):
     site_id = db.Column(db.Integer, db.ForeignKey('sites.id'), nullable=False)
     starts_at = db.Column(db.DateTime, nullable=False)
     ends_at = db.Column(db.DateTime, nullable=False)
+
+
+class DailyTotal(db.Model):
+    __tablename__ = 'daily_totals'
+
+    site_id = db.Column(db.Integer, db.ForeignKey('sites.id'),
+                        primary_key=True)
+    # local day of the server, like on the site page
+    day = db.Column(db.Date, primary_key=True)
+    checks = db.Column(db.Integer, nullable=False)
+    failed = db.Column(db.Integer, nullable=False)
+    avg_ms = db.Column(db.Integer)

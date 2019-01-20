@@ -48,6 +48,7 @@ Everything is in `config.yaml`. It has passwords, so it is not in git.
 | `secret_key` | signs the login cookie, change it to log out everybody |
 | `https` | `yes` when nginx has https |
 | `allow_private` | `yes` to check sites in your own network |
+| `keep_days` | how long every check is kept, normal is 90 |
 | `mail` | mail server and who gets the mails |
 | `slack` | url of an incoming webhook |
 
@@ -65,6 +66,8 @@ Without the `mail` or `slack` part these alerts are off. Restart after a change.
 - Private addresses like 10.0.0.5 or localhost are blocked, also after a
   redirect, until you set `allow_private`.
 - Uptime is ok checks of all checks. Times without checks do not count.
+- Old checks are deleted after `keep_days`. The total for each day stays, so you
+  still see the uptime of the last 12 months.
 - Times in the database, the mails and the log are UTC. The pages show server
   time.
 

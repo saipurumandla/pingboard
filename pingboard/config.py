@@ -29,6 +29,10 @@ def load_config(path):
         check_mail(data['mail'])
     if data.get('slack') is not None:
         check_slack(data['slack'])
+    keep = data.get('keep_days', 90)
+    # the month chart needs all checks
+    if not isinstance(keep, int) or keep < 31:
+        raise ConfigError('keep_days must be 31 or more')
     return data
 
 

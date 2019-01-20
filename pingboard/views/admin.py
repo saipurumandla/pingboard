@@ -2,7 +2,7 @@ from flask import (Blueprint, abort, redirect, render_template, request,
                    url_for)
 from werkzeug.exceptions import NotFound
 
-from pingboard import auth, certs, store
+from pingboard import auth, certs, store, totals
 from pingboard.models import (INTERVALS, KINDS, RECORDS, Maintenance, Site, db,
                               utc_now)
 
@@ -56,6 +56,7 @@ def site(site_id):
                            day=store.uptime(site_id, 1),
                            week=store.uptime(site_id, 7),
                            month=store.uptime(site_id, 30),
+                           year=totals.uptime_year(site_id),
                            days=store.uptime_by_day(site_id, 30))
 
 

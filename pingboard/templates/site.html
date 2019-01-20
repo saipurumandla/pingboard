@@ -37,6 +37,9 @@
   <tr><th>Last 24 hours</th><td class="num">{{ day|percent }}</td></tr>
   <tr><th>Last 7 days</th><td class="num">{{ week|percent }}</td></tr>
   <tr><th>Last 30 days</th><td class="num">{{ month|percent }}</td></tr>
+  {% if year is not none %}
+  <tr><th>Last 12 months</th><td class="num">{{ year|percent }}</td></tr>
+  {% endif %}
 </table>
 {% if days %}
 <h2>Uptime by day</h2>

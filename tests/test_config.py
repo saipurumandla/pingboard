@@ -24,7 +24,8 @@ class TestConfig:
         assert config.load_config(self.path('b.yaml', '')) == {}
 
     def test_bad_config(self):
-        for text in ('mail: [', 'mail: {to: a}', '- a',
+        for text in ('mail: [', 'keep_days: 30', 'keep_days: x',
+                     'mail: {to: a}', '- a',
                      'mail: {from: a, to: b, user: c}', 'slack: x',
                      'slack: {webhook: }', 'slack: {webhook: abc}'):
             path = self.path('a.yaml', text)

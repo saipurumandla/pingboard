@@ -10,6 +10,9 @@ https: no
 # yes when you also want to check sites in your own network
 allow_private: no
 
+# after this only one total for each day is kept, 31 or more
+keep_days: 90
+
 # remove this part if you dont want mail
 mail:
   host: smtp.example.com
