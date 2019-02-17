@@ -56,9 +56,16 @@ results are on the page in a minute.
 
 ## Backup
 
-It works while pingboard is running. Keep the copy on another machine:
+Put this in `/etc/cron.d/pingboard-backup`. It makes a copy every night and keeps
+the last 14:
 
-    sqlite3 /opt/pingboard/pingboard.db ".backup /root/pingboard-copy.db"
+    15 3 * * * pingboard cd /opt/pingboard && FLASK_APP=pingboard LANG=C.UTF-8 env/bin/flask backup backups --keep 14 >/dev/null
+
+Make the folder first with `sudo -u pingboard mkdir backups`. Copy it to another
+machine too, and also `config.yaml`.
+
+To go back, stop the service, put the copy in place of `pingboard.db` and start
+it again.
 
 ## Update
 
@@ -66,7 +73,7 @@ If you have a line in `/etc/cron.d/pingboard` from an old version, remove it. Th
 service does the checks now.
 
     cd /opt/pingboard
-    cp -p pingboard.db pingboard.db.old
+    sudo -u pingboard FLASK_APP=pingboard env/bin/flask backup backups
     sudo -u pingboard git pull
     sudo -u pingboard env/bin/pip install -r requirements.txt
     sudo -u pingboard FLASK_APP=pingboard env/bin/flask db upgrade

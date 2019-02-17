@@ -78,6 +78,10 @@ class TestCli:
         store.save_site(Site(name='shop', url='http://a/'))
         assert 'no checks yet' in self.call(cli.report).output
 
+    def test_backup(self):
+        result = self.call(cli.backup, self.folder)
+        assert result.exit_code == 1 and 'no database' in result.output
+
     def test_password(self):
         args = ('--password', 'long enough')
         assert 'pbkdf2:sha256' in self.call(cli.password, *args).output

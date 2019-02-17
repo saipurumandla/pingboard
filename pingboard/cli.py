@@ -3,6 +3,8 @@ import sys
 import click
 
 from pingboard import app, auth, runner, store
+from pingboard.backup import BackupError
+from pingboard.backup import backup as make_backup
 from pingboard.config import ConfigError, load_config, load_sites
 
 
@@ -59,6 +61,18 @@ def import_sites(filename):
     click.echo('%d sites imported' % len(sites))
     for name in paused:
         click.echo('not in file, paused: %s' % name)
+
+
+@app.cli.command()
+@click.argument('folder')
+@click.option('--keep', type=click.IntRange(min=1),
+              help='Delete older backups, keep this many.')
+def backup(folder, keep):
+    """Copy the database. Works while pingboard is running."""
+    try:
+        click.echo(make_backup(app.config['DB'], folder, keep))
+    except BackupError as e:
+        raise click.ClickException(str(e))
 
 
 @app.cli.command()

@@ -96,6 +96,7 @@ Then restart it. Things to know:
     flask check            check all sites once, when the app is not running
     flask report -n 50     last checks of every site
     flask import FILE      read sites from a yaml file, others are paused
+    flask backup FOLDER    copy the database, works while the app is running
     flask password         make a password hash
     flask db upgrade       update the database
 
