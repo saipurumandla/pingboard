@@ -71,6 +71,16 @@ Without the `mail` or `slack` part these alerts are off. Restart after a change.
 - Times in the database, the mails and the log are UTC. The pages show server
   time.
 
+## API
+
+`/api/status` is the public status page as JSON, without login:
+
+    {"state": "down", "time": "2019-04-20T15:00:00Z",
+     "sites": [{"name": "shop", "state": "up"}, {"name": "blog", "state": "down"}]}
+
+A state is `up`, `down`, `maintenance`, `unknown` (no new check) or `paused`.
+The first one is the worst state of all sites.
+
 ## Update from an old version
 
 Make a copy of `pingboard.db` first.

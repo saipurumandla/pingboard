@@ -10,10 +10,9 @@ bp = Blueprint('public', __name__)
 
 @bp.route('/status')
 def status():
-    sites = [(site.name, site.state(last))
-             for site, last in store.current_status() if site.public]
+    sites = store.public_states()
     return render_template('status.html', sites=sites,
-                           states=[state for name, state in sites],
+                           state=store.worst_state(s for _, s in sites),
                            now=time.strftime('%Y-%m-%d %H:%M %Z'))
 
 

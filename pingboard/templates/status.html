@@ -9,13 +9,13 @@
 <body>
   <div class="page">
     <h1>Status</h1>
-    {% if 'down' in states %}
+    {% if state == 'down' %}
     <p class="banner banner-down">Some sites are down</p>
-    {% elif 'unknown' in states %}
+    {% elif state == 'unknown' %}
     <p class="banner banner-unknown">Some states are not known</p>
-    {% elif 'maintenance' in states %}
+    {% elif state == 'maintenance' %}
     <p class="banner banner-unknown">Maintenance, some sites can be down</p>
-    {% elif 'up' in states %}
+    {% elif state == 'up' %}
     <p class="banner banner-up">All sites are up</p>
     {% else %}
     <p class="banner banner-unknown">Nothing is checked right now</p>

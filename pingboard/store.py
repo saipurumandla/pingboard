@@ -192,6 +192,20 @@ def current_status():
         Check, Check.id == last).order_by(Site.name).all()
 
 
+def public_states():
+    return [(site.name, site.state(last))
+            for site, last in current_status() if site.public]
+
+
+def worst_state(states):
+    states = set(states)
+    for state in ('down', 'unknown', 'maintenance', 'up'):
+        if state in states:
+            return state
+    # no sites, or all are paused
+    return 'paused'
+
+
 def history(site_id, before=None, limit=100):
     query = Check.query.filter_by(site_id=site_id)
     if before:

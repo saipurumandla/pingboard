@@ -23,11 +23,12 @@ Migrate(app, db, directory=os.path.join(PACKAGE, 'migrations'),
         render_as_batch=True)
 
 # these need app, so they come last
-from pingboard import auth, cli, runner, scheduler  # noqa
+from pingboard import api, auth, cli, runner, scheduler  # noqa
 from pingboard.views import admin, public  # noqa
 
 app.register_blueprint(admin.bp)
 app.register_blueprint(public.bp)
+app.register_blueprint(api.bp)
 
 
 def start():
