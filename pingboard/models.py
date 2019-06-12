@@ -133,3 +133,13 @@ class DailyTotal(db.Model):
     checks = db.Column(db.Integer, nullable=False)
     failed = db.Column(db.Integer, nullable=False)
     avg_ms = db.Column(db.Integer)
+
+
+class ApiToken(db.Model):
+    __tablename__ = 'api_tokens'
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    token_hash = db.Column(db.String(64), nullable=False, unique=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    used_at = db.Column(db.DateTime)

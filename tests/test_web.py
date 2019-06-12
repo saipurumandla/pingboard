@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import pytest
 
-from pingboard import app, auth, store
+from pingboard import app, auth, store, tokens
 from pingboard.models import Site, utc_now
 from pingboard.views.admin import PAGE_SIZE
 
@@ -194,6 +194,18 @@ class TestPages:
                                                 start='2001-01-01 10:00'))
         assert self.post('/site/1/maintenance', hours=9999).status_code == 400
         assert self.post('/maintenance/9/end').status_code == 404
+
+    def test_tokens(self):
+        assert self.client.get('/tokens').status_code == 302
+        self.login()
+        page = text(self.post('/tokens', name='my script'))
+        token = re.search('<code>(.+?)</code>', page).group(1)
+        assert tokens.find('Bearer ' + token).name == 'my script'
+        assert 'my script' in self.page('/tokens')
+        assert token not in self.page('/tokens')
+        assert 'class="error"' in text(self.post('/tokens', name=' '))
+        self.post('/tokens/1/delete')
+        assert tokens.find('Bearer ' + token) is None
 
     def test_not_found(self):
         self.login()

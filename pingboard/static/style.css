@@ -50,6 +50,8 @@ th:last-child, td:last-child { padding-right: 0; }
 .banner-unknown { background: #666; }
 
 .error { padding: 8px 12px; border-left: 4px solid #b3261e; background: #faeeec; }
+.new { padding: 8px 12px; border-left: 4px solid #2d7d38; background: #eef5ee; }
+.new code { word-break: break-all; }
 .chart { position: relative; height: 220px; }
 .url { word-wrap: break-word; }
 .note { color: #666; font-size: 14px; }

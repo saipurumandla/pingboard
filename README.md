@@ -73,13 +73,22 @@ Without the `mail` or `slack` part these alerts are off. Restart after a change.
 
 ## API
 
-`/api/status` is the public status page as JSON, without login:
+`/api/status` is the public status page as JSON. It needs no token:
 
     {"state": "down", "time": "2019-04-20T15:00:00Z",
      "sites": [{"name": "shop", "state": "up"}, {"name": "blog", "state": "down"}]}
 
 A state is `up`, `down`, `maintenance`, `unknown` (no new check) or `paused`.
 The first one is the worst state of all sites.
+
+The rest needs a token. Make one on the page "API tokens" and send it as a header:
+
+    curl -H "Authorization: Bearer TOKEN" https://status.example.com/api/sites
+
+- `/api/sites` all sites with the last check
+- `/api/sites/1/checks` the last 100 checks, `?before=ID` gives older ones
+
+A token can only read.
 
 ## Update from an old version
 

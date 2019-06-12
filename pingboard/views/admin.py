@@ -2,9 +2,9 @@ from flask import (Blueprint, abort, redirect, render_template, request,
                    url_for)
 from werkzeug.exceptions import NotFound
 
-from pingboard import auth, certs, store, totals
-from pingboard.models import (INTERVALS, KINDS, RECORDS, Maintenance, Site, db,
-                              utc_now)
+from pingboard import auth, certs, store, tokens, totals
+from pingboard.models import (INTERVALS, KINDS, RECORDS, ApiToken, Maintenance,
+                              Site, db, utc_now)
 
 PAGE_SIZE = 100
 MAINTENANCE_HOURS = (1, 2, 4, 8, 24)
@@ -148,6 +148,25 @@ def end_maintenance(plan_id):
     db.session.delete(plan)
     db.session.commit()
     return redirect(url_for('.maintenance', site_id=site_id))
+
+
+@bp.route('/tokens', methods=['GET', 'POST'])
+def api_tokens():
+    token = error = None
+    if request.method == 'POST':
+        try:
+            token = tokens.create(request.form.get('name', ''))
+        except ValueError as e:
+            error = e
+    return render_template('tokens.html', tokens=tokens.all_tokens(),
+                           token=token, error=error)
+
+
+@bp.route('/tokens/<int:token_id>/delete', methods=['POST'])
+def delete_token(token_id):
+    db.session.delete(ApiToken.query.get_or_404(token_id))
+    db.session.commit()
+    return redirect(url_for('.api_tokens'))
 
 
 @bp.route('/logout', methods=['POST'])

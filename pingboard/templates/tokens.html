@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+{% block title %}API tokens - pingboard{% endblock %}
+{% block content %}
+<h1>API tokens</h1>
+<p>A program with a token can read all sites and checks. It can not change them.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if token %}
+<p class="new">New token, copy it now. It is not shown again.<br>
+<code>{{ token }}</code></p>
+{% endif %}
+{% if tokens %}
+<table>
+  <tr><th>Name</th><th class="wide">Created</th><th>Last used</th><th></th></tr>
+  {% for row in tokens %}
+  <tr>
+    <td>{{ row.name }}</td>
+    <td class="wide">{{ row.created_at|local }}</td>
+    <td>{% if row.used_at %}{{ row.used_at|local }}{% else %}never{% endif %}</td>
+    <td class="num">
+      <form method="post" action="{{ url_for('admin.delete_token', token_id=row.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No tokens yet.</p>
+{% endif %}
+<h2>New token</h2>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <p><label for="name">Name of the program</label><br>
+  <input id="name" type="text" name="name" maxlength="100" required></p>
+  <p><button type="submit">Create</button></p>
+</form>
+{% endblock %}
