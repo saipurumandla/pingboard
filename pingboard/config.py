@@ -13,13 +13,13 @@ def read_yaml(path):
         with open(path, 'rb') as f:
             data = yaml.safe_load(f)
     except OSError as e:
-        raise ConfigError('cannot read %s: %s' % (path, e.strerror))
+        raise ConfigError(f'cannot read {path}: {e.strerror}')
     except yaml.YAMLError as e:
-        raise ConfigError('%s is not valid yaml: %s' % (path, e))
+        raise ConfigError(f'{path} is not valid yaml: {e}')
     if data is None:
         return {}
     if not isinstance(data, dict):
-        raise ConfigError('%s needs names and values' % path)
+        raise ConfigError(f'{path} needs names and values')
     return data
 
 
@@ -56,18 +56,18 @@ def check_slack(slack):
 def load_sites(path):
     sites = read_yaml(path).get('sites')
     if not isinstance(sites, list) or not sites:
-        raise ConfigError('%s needs a "sites" list' % path)
+        raise ConfigError(f'{path} needs a "sites" list')
     names = set()
     for n, site in enumerate(sites, 1):
         if not isinstance(site, dict):
-            raise ConfigError('site %d: needs name and url' % n)
+            raise ConfigError(f'site {n}: needs name and url')
         try:
             site.setdefault('kind', 'http')
             site['name'], site['url'] = store.clean_site(
                 site.get('name'), site.get('url'), site['kind'])
         except ValueError as e:
-            raise ConfigError('site %d: %s' % (n, e))
+            raise ConfigError(f'site {n}: {e}')
         if site['name'] in names:
-            raise ConfigError('site %d: name is used twice' % n)
+            raise ConfigError(f'site {n}: name is used twice')
         names.add(site['name'])
     return sites

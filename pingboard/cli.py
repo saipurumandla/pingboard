@@ -21,18 +21,23 @@ def check(quiet):
     lock_file = runner.lock(app.config['DB'] + '.lock')
     if lock_file is None:
         raise click.ClickException('pingboard is running and does the checks')
-    failed = 0
     try:
-        for site, last in runner.run(conf, store.active_sites()):
-            if not last.ok:
-                failed += 1
-                click.echo('%-20s DOWN  %s' % (site.name, last.error))
-            elif not quiet:
-                click.echo('%-20s ok    %d ms' % (site.name, last.ms))
+        ok = check_all(conf, quiet)
     except Exception:
         app.logger.exception('run stopped')
         raise
-    sys.exit(1 if failed else 0)
+    sys.exit(0 if ok else 1)
+
+
+def check_all(conf, quiet):
+    ok = True
+    for site, last in runner.run(conf, store.active_sites()):
+        if not last.ok:
+            ok = False
+            click.echo(f'{site.name:20} DOWN  {last.error}')
+        elif not quiet:
+            click.echo(f'{site.name:20} ok    {last.ms} ms')
+    return ok
 
 
 @app.cli.command()
@@ -45,8 +50,8 @@ def report(count):
         if not checks:
             click.echo('  no checks yet')
         for c in checks:
-            state = '%d ms' % c.ms if c.ok else 'DOWN  %s' % c.error
-            click.echo('  %s  %s' % (store.to_local(c.at), state))
+            state = f'{c.ms} ms' if c.ok else f'DOWN  {c.error}'
+            click.echo(f'  {store.to_local(c.at)}  {state}')
 
 
 @app.cli.command('import')
@@ -58,9 +63,9 @@ def import_sites(filename):
     except ConfigError as e:
         raise click.ClickException(str(e))
     paused = store.import_sites(sites)
-    click.echo('%d sites imported' % len(sites))
+    click.echo(f'{len(sites)} sites imported')
     for name in paused:
-        click.echo('not in file, paused: %s' % name)
+        click.echo(f'not in file, paused: {name}')
 
 
 @app.cli.command()
@@ -81,4 +86,4 @@ def password(password):
     """Make the hash for config.yaml."""
     if len(password) < 8:
         raise click.ClickException('needs 8 or more characters')
-    click.echo('admin_password_hash: "%s"' % auth.make_hash(password))
+    click.echo(f'admin_password_hash: "{auth.make_hash(password)}"')

@@ -7,10 +7,9 @@ import dns.resolver
 TIMEOUT = 10
 
 
-def clean_name(name):
+def check_name(name):
     if not re.match(r'[\w-]+(\.[\w-]+)+\.?$', name):
         raise ValueError('address must be a name like example.com')
-    return name
 
 
 def check_dns(name, record='A', expected=None):

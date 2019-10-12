@@ -67,12 +67,8 @@ def check(url, expect_text=None, ok_codes=(200,), allow_private=False):
                                  allow_redirects=follow)) as r:
             result['ms'] = int((time.time() - start) * 1000)
             result['status_code'] = r.status_code
-            if r.status_code not in ok_codes:
-                result['error'] = 'status %d' % r.status_code
-            elif expect_text and expect_text not in read_text(r):
-                result['error'] = 'text not found'
-            else:
-                result['ok'] = True
+            result['error'] = find_error(r, expect_text, ok_codes)
+            result['ok'] = result['error'] is None
     except (requests.Timeout, socket.timeout):
         result['error'] = 'timeout'
     except PrivateAddress:
@@ -88,6 +84,13 @@ def check(url, expect_text=None, ok_codes=(200,), allow_private=False):
     if not result['ok'] and time.time() - start >= TOTAL_TIMEOUT:
         result['error'] = 'timeout'
     return result
+
+
+def find_error(response, expect_text, ok_codes):
+    if response.status_code not in ok_codes:
+        return f'status {response.status_code}'
+    if expect_text and expect_text not in read_text(response):
+        return 'text not found'
 
 
 def read_text(response):

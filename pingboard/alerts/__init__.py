@@ -14,20 +14,20 @@ def notify(conf, site, broken):
     if site.in_maintenance():
         return
     for channel, module in CHANNELS:
-        if not conf.get(channel) or channel in broken:
-            continue
-        if not getattr(site, 'alert_' + channel):
-            continue
-        for title, text, done in messages(site, channel):
+        wanted = conf.get(channel) and getattr(site, 'alert_' + channel)
+        if wanted and channel not in broken:
             try:
-                module.send(conf[channel], title, text)
+                send_all(conf[channel], site, channel, module)
             except AlertError as e:
-                current_app.logger.error('%s not sent: %s', channel,
-                                         e.args[0])
+                current_app.logger.error('%s not sent: %s', channel, e)
                 # skip it for the rest, next run will try again
                 broken.add(channel)
-                break
-            done()
+
+
+def send_all(conf, site, channel, module):
+    for title, text, done in messages(site, channel):
+        module.send(conf, title, text)
+        done()
 
 
 def messages(site, channel):
@@ -40,15 +40,15 @@ def messages(site, channel):
 
 
 def subject(site, kind):
-    return '%s is %s' % (site.name, 'down' if kind == 'down' else 'back')
+    return f"{site.name} is {'down' if kind == 'down' else 'back'}"
 
 
 def body(site, outage):
-    lines = [site.url, 'reason: %s' % outage.reason,
-             'down from %s UTC' % outage.started_at]
+    lines = [site.url, f'reason: {outage.reason}',
+             f'down from {outage.started_at} UTC']
     if outage.ended_at:
-        lines.append('ok again at %s UTC, after %s' % (outage.ended_at,
-                                                       outage.length()))
+        lines.append(f'ok again at {outage.ended_at} UTC, '
+                     f'after {outage.length()}')
     return '\n'.join(lines)
 
 

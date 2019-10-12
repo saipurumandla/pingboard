@@ -35,8 +35,8 @@ def error_text(e):
         answer = e.smtp_error
         if isinstance(answer, bytes):
             answer = answer.decode('utf-8', 'replace')
-        return '%d %s' % (e.smtp_code, answer)
-    return '%s' % e
+        return f'{e.smtp_code} {answer}'
+    return str(e)
 
 
 def send_message(conf, text):

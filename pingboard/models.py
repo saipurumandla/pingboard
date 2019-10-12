@@ -85,7 +85,7 @@ class Outage(db.Model):
                    self.started_at).total_seconds()
         minutes = int(seconds // 60)
         if minutes < 60:
-            return '%d min' % minutes
+            return f'{minutes} min'
         if minutes < 24 * 60:
             return '%d h %d min' % divmod(minutes, 60)
         return '%d d %d h' % divmod(minutes // 60, 24)

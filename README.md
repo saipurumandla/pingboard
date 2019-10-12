@@ -124,4 +124,4 @@ Then restart it. Things to know:
     pip install -r requirements-dev.txt
     pytest
 
-`tox` runs them in a clean environment.
+`tox` runs them in a clean environment, and flake8 too.

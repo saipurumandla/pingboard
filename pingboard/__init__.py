@@ -38,6 +38,6 @@ def start():
         conf = load_config(app.config['CONFIG'])
         auth.setup(app, conf)
     except ConfigError as e:
-        sys.exit('pingboard: %s' % e)
+        sys.exit(f'pingboard: {e}')
     scheduler.start(app, conf)
     return app
