@@ -99,4 +99,8 @@ def read_text(response):
         body += chunk
         if len(body) >= MAX_BODY:
             break
-    return body.decode(response.encoding or 'utf-8', 'replace')
+    try:
+        return body.decode(response.encoding or 'utf-8', 'replace')
+    except LookupError:
+        # the server sent a charset that does not exist
+        return body.decode('utf-8', 'replace')

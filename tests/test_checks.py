@@ -30,6 +30,7 @@ def test_expected_text():
     for body, encoding, ok in (('<p>café</p>'.encode('utf-8'), 'utf-8', True),
                                ('café'.encode('latin-1'), 'latin-1', True),
                                ('café'.encode('utf-8'), None, True),
+                               ('café'.encode('utf-8'), 'no-such', True),
                                (b'other', 'utf-8', False)):
         with get_returns(200, body, encoding):
             result = checks.check('http://a/', 'café')
