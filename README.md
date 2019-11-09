@@ -25,7 +25,7 @@ Needs Python 3.6.
     cp config.yaml.sample config.yaml
     chmod 600 config.yaml
 
-    export FLASK_APP=pingboard
+    export FLASK_APP=pingboard/__init__.py
     flask db upgrade
     flask password
 
@@ -96,7 +96,7 @@ Make a copy of `pingboard.db` first.
 
     git pull
     pip install -r requirements.txt
-    export FLASK_APP=pingboard
+    export FLASK_APP=pingboard/__init__.py
     flask db upgrade
 
 Then restart it. Things to know:
