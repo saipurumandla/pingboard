@@ -5,17 +5,23 @@ down.
 
 - own interval for each site, from 1 minute to 1 hour
 - checks web pages (status code, text in the page), open ports and dns records
-- response time of every check
-- uptime, outages and a chart for the response time
+- response time of every check, as a chart
+- uptime of the last day, week, month and year, and a list of outages
 - warning 14 days before a certificate ends
 - maintenance without alerts
 - public status page that shows only name and state
+- JSON API to read the state from other programs
 
 It is one Flask app with a SQLite file. The checks run inside the app, no cron.
 
 ## Install
 
-Needs Python 3.6.
+| Python | |
+|---|---|
+| 3.6 | works, the tests run on it |
+| 3.7 and newer | not tested |
+| 3.5 and older | does not start |
+| 2.7 | last version for it is the tag `v3.0.0` |
 
     git clone <this repo> pingboard
     cd pingboard
@@ -56,8 +62,10 @@ Without the `mail` or `slack` part these alerts are off. Restart after a change.
 
 ## How it works
 
-- A site is ok when it answers with status 200 in 10 seconds. Redirects are
+- A web page is ok when it answers with status 200 in 10 seconds. Redirects are
   followed. You can choose other status codes.
+- A port is ok when it can be opened. A dns record is ok when it exists, or when
+  it has the value you want.
 - You get one alert after two failed checks in a row, and one when the site is
   back. Every site can choose mail, Slack or nothing.
 - In a maintenance the site is checked but sends no alerts. If it is still down
@@ -92,7 +100,7 @@ A token can only read.
 
 ## Update from an old version
 
-Make a copy of `pingboard.db` first.
+Make a copy of `pingboard.db` first, or run `flask backup`.
 
     git pull
     pip install -r requirements.txt
@@ -103,6 +111,8 @@ Then restart it. Things to know:
 
 - Python 2 does not work any more. Make a new `env` with Python 3.6. The database
   and the config stay the same.
+- Checks older than 90 days are deleted at the first start. Set `keep_days` in
+  `config.yaml` before, if you want them longer.
 - Remove the old cron line, the app does the checks now.
 - `pingboard.py` and `web.py` are gone. Use the `flask` commands below and
   `wsgi.py`.
@@ -123,5 +133,6 @@ Then restart it. Things to know:
 
     pip install -r requirements-dev.txt
     pytest
+    flake8
 
-`tox` runs them in a clean environment, and flake8 too.
+`tox` does the same in a clean environment.
