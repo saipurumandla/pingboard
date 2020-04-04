@@ -4,6 +4,7 @@ import time
 from datetime import timedelta
 
 from flask import current_app
+from flask.logging import default_handler
 
 from pingboard import alerts, store
 from pingboard.checks import check_site
@@ -19,6 +20,8 @@ def setup_log():
                                   '%Y-%m-%d %H:%M:%S')
     formatter.converter = time.gmtime
     handler.setFormatter(formatter)
+    # or every line is printed twice
+    current_app.logger.removeHandler(default_handler)
     current_app.logger.addHandler(handler)
 
 

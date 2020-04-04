@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from unittest import mock
 
 import pytest
+from flask.logging import default_handler
 
 from pingboard import app, runner, store
 from pingboard.alerts.error import AlertError
@@ -99,7 +100,7 @@ class TestAlerts:
 
 
 def test_log_is_utc_and_unicode(database, capsys, monkeypatch):
-    monkeypatch.setattr(app.logger, 'handlers', [])
+    monkeypatch.setattr(app.logger, 'handlers', [default_handler])
     monkeypatch.setattr(time, 'time', lambda: 0)
     runner.setup_log()
     app.logger.warning('%s is down', 'café')

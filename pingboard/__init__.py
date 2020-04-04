@@ -17,7 +17,6 @@ app.config['DB'] = os.environ.get('PINGBOARD_DB',
                                   os.path.join(HOME, 'pingboard.db'))
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + app.config['DB']
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['LOGGER_HANDLER_POLICY'] = 'never'
 db.init_app(app)
 Migrate(app, db, directory=os.path.join(PACKAGE, 'migrations'),
         render_as_batch=True)

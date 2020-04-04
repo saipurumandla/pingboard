@@ -18,8 +18,8 @@ It is one Flask app with a SQLite file. The checks run inside the app, no cron.
 
 | Python | |
 |---|---|
-| 3.6 | works, the tests run on it |
-| 3.7 and newer | not tested |
+| 3.8 | works, the tests run on it |
+| 3.6, 3.7 | should work, not tested any more |
 | 3.5 and older | does not start |
 | 2.7 | last version for it is the tag `v3.0.0` |
 
@@ -31,7 +31,7 @@ It is one Flask app with a SQLite file. The checks run inside the app, no cron.
     cp config.yaml.sample config.yaml
     chmod 600 config.yaml
 
-    export FLASK_APP=pingboard/__init__.py
+    export FLASK_APP=pingboard
     flask db upgrade
     flask password
 
@@ -104,12 +104,12 @@ Make a copy of `pingboard.db` first, or run `flask backup`.
 
     git pull
     pip install -r requirements.txt
-    export FLASK_APP=pingboard/__init__.py
+    export FLASK_APP=pingboard
     flask db upgrade
 
 Then restart it. Things to know:
 
-- Python 2 does not work any more. Make a new `env` with Python 3.6. The database
+- Python 2 does not work any more. Make a new `env` with Python 3.8. The database
   and the config stay the same.
 - Checks older than 90 days are deleted at the first start. Set `keep_days` in
   `config.yaml` before, if you want them longer.
