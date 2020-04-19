@@ -1,10 +1,9 @@
 from unittest import mock
 
-from pingboard import app, scheduler
+from pingboard import scheduler
 
 
-def test_only_one_scheduler(tmpdir):
-    app.config['DB'] = str(tmpdir.join('test.db'))
+def test_only_one_scheduler(app):
     with mock.patch('pingboard.scheduler.BackgroundScheduler') as cls:
         first = scheduler.start(app, {})
         assert scheduler.start(app, {}) is None
@@ -12,7 +11,7 @@ def test_only_one_scheduler(tmpdir):
     first.lock_file.close()
 
 
-def test_error_does_not_stop_the_job(database):
+def test_error_does_not_stop_the_job(app, database):
     with mock.patch('pingboard.scheduler.runner.run',
                     side_effect=RuntimeError('x')):
         with mock.patch.object(app.logger, 'exception') as log:

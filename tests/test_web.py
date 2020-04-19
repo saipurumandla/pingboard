@@ -3,18 +3,13 @@ from datetime import timedelta
 
 import pytest
 
-from pingboard import app, auth, store, tokens
+from pingboard import auth, store, tokens
 from pingboard.models import Site, utc_now
 from pingboard.views.admin import PAGE_SIZE
+from tests.conftest import CONF, PASSWORD
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
 DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
-CONF = {'secret_key': 'x' * 32,
-        'admin_password_hash': auth.generate_password_hash('sésame-2015')}
-
-
-def setup_module():
-    auth.setup(app, CONF)
 
 
 def text(response):
@@ -24,8 +19,9 @@ def text(response):
 class TestPages:
 
     @pytest.fixture(autouse=True)
-    def prepare(self, database):
-        self.client = app.test_client()
+    def prepare(self, app, database):
+        self.app = app
+        self.client = self.app.test_client()
 
     def add(self, name, url='http://a/', **values):
         site = Site(name=name, url=url, **values)
@@ -41,7 +37,7 @@ class TestPages:
         return text(self.client.get(path))
 
     def login(self):
-        r = self.post('/login', password='sésame-2015')
+        r = self.post('/login', password=PASSWORD)
         assert r.status_code == 302
 
     def test_pages_need_login(self):
@@ -142,7 +138,7 @@ class TestPages:
     def test_csrf_token_is_random(self):
         tokens = set()
         for _ in range(2):
-            page = text(app.test_client().get('/login'))
+            page = text(self.app.test_client().get('/login'))
             tokens.add(re.search('value="([0-9a-f]{32})"', page).group(1))
         assert len(tokens) == 2
 
@@ -228,7 +224,7 @@ class TestPages:
             assert word not in page, word
 
 
-def test_bad_auth_config():
+def test_bad_auth_config(app):
     for conf in ({}, dict(CONF, secret_key='short'),
                  dict(CONF, admin_password_hash='plain'),
                  dict(CONF, admin_password='x')):

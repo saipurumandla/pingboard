@@ -5,7 +5,7 @@ from unittest import mock
 import pytest
 from flask.logging import default_handler
 
-from pingboard import app, runner, store
+from pingboard import runner, store
 from pingboard.alerts.error import AlertError
 from pingboard.models import Check, Maintenance, Site, db, utc_now
 
@@ -99,7 +99,7 @@ class TestAlerts:
         assert check.called is False
 
 
-def test_log_is_utc_and_unicode(database, capsys, monkeypatch):
+def test_log_is_utc_and_unicode(app, database, capsys, monkeypatch):
     monkeypatch.setattr(app.logger, 'handlers', [default_handler])
     monkeypatch.setattr(time, 'time', lambda: 0)
     runner.setup_log()

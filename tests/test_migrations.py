@@ -2,7 +2,7 @@ import sqlite3
 
 from flask_migrate import upgrade
 
-from pingboard import app, store
+from pingboard import create_app, store
 from pingboard.models import Site
 
 FIRST_TABLES = """
@@ -16,14 +16,12 @@ insert into checks values (1, 1, '2014-12-20 10:00:00', 1, 200, 5, null);
 """
 
 
-def test_upgrade_first_database(tmpdir, monkeypatch):
+def test_upgrade_first_database(tmpdir):
     path = str(tmpdir.join('old.db'))
     db = sqlite3.connect(path)
     db.executescript(FIRST_TABLES)
     db.close()
-    monkeypatch.setitem(app.config, 'SQLALCHEMY_DATABASE_URI',
-                        'sqlite:///' + path)
-    with app.app_context():
+    with create_app(path).app_context():
         upgrade()
         site = Site.query.one()
         assert (site.name, site.paused, site.public) == ('shop', False, False)

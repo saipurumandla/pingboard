@@ -4,33 +4,33 @@ import sys
 from flask import Flask
 from flask_migrate import Migrate
 
+from pingboard import api, auth, cli, runner, scheduler
 from pingboard.config import ConfigError, load_config
 from pingboard.models import db
+from pingboard.views import admin, public
 
 PACKAGE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.dirname(PACKAGE)
 
-app = Flask(__name__)
-app.config['CONFIG'] = os.environ.get('PINGBOARD_CONFIG',
-                                      os.path.join(HOME, 'config.yaml'))
-app.config['DB'] = os.environ.get('PINGBOARD_DB',
-                                  os.path.join(HOME, 'pingboard.db'))
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + app.config['DB']
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-db.init_app(app)
-Migrate(app, db, directory=os.path.join(PACKAGE, 'migrations'),
-        render_as_batch=True)
 
-# these need app, so they come last
-from pingboard import api, auth, cli, runner, scheduler  # noqa
-from pingboard.views import admin, public  # noqa
-
-app.register_blueprint(admin.bp)
-app.register_blueprint(public.bp)
-app.register_blueprint(api.bp)
+def create_app(db_path=None, config_path=None):
+    app = Flask(__name__)
+    app.config['CONFIG'] = config_path or os.environ.get(
+        'PINGBOARD_CONFIG', os.path.join(HOME, 'config.yaml'))
+    app.config['DB'] = db_path or os.environ.get(
+        'PINGBOARD_DB', os.path.join(HOME, 'pingboard.db'))
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + app.config['DB']
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    db.init_app(app)
+    Migrate(app, db, directory=os.path.join(PACKAGE, 'migrations'),
+            render_as_batch=True)
+    for module in (admin, public, api, cli):
+        app.register_blueprint(module.bp)
+    return app
 
 
 def start():
+    app = create_app()
     with app.app_context():
         runner.setup_log()
     try:

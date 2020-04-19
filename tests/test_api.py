@@ -1,8 +1,6 @@
-import json
-
 import pytest
 
-from pingboard import app, store, tokens
+from pingboard import store, tokens
 from pingboard.models import ApiToken, Site
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
@@ -17,12 +15,15 @@ def add(name, result=None, **values):
     return site
 
 
-def get(path, **headers):
-    r = app.test_client().get(path, headers=headers)
-    return r.status_code, json.loads(r.get_data(as_text=True))
+@pytest.fixture
+def get(app):
+    def get(path, **headers):
+        r = app.test_client().get(path, headers=headers)
+        return r.status_code, r.get_json()
+    return get
 
 
-def test_status(database):
+def test_status(database, get):
     add('shop', OK, public=True)
     add('blog', DOWN, public=True)
     add('hidden', DOWN)
@@ -44,7 +45,7 @@ def test_worst_state(states, worst):
     assert store.worst_state(states) == worst
 
 
-def test_token(database):
+def test_token(database, get):
     site = add('hidden', OK)
     store.save_check(site, DOWN)
     token = tokens.create('script')

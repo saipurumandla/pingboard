@@ -2,10 +2,8 @@ import os
 from unittest import mock
 
 import pytest
-from click.testing import CliRunner
-from flask.cli import ScriptInfo
 
-from pingboard import app, cli, runner, store
+from pingboard import cli, runner, store
 from pingboard.models import Site
 
 OK = {'ok': True, 'status_code': 200, 'ms': 12, 'error': None}
@@ -15,12 +13,10 @@ DOWN = {'ok': False, 'status_code': None, 'ms': None, 'error': 'timeout'}
 class TestCli:
 
     @pytest.fixture(autouse=True)
-    def prepare(self, database, tmpdir):
+    def prepare(self, app, database, tmpdir):
+        self.app = app
         self.folder = str(tmpdir)
-        app.config['DB'] = self.path('test.db')
-        app.config['CONFIG'] = self.path('config.yaml', '')
-        yield
-        app.logger.handlers = []
+        self.path('config.yaml', '')
 
     def path(self, name, text=None):
         path = os.path.join(self.folder, name)
@@ -30,8 +26,7 @@ class TestCli:
         return path
 
     def call(self, command, *args):
-        info = ScriptInfo(create_app=lambda info: app)
-        return CliRunner().invoke(command, args, obj=info)
+        return self.app.test_cli_runner().invoke(command, args)
 
     def test_check(self):
         for name in ('one', 'two'):
@@ -42,13 +37,13 @@ class TestCli:
         assert 'two' in result.output and 'one' not in result.output
 
     def test_check_when_server_is_running(self):
-        lock = runner.lock(app.config['DB'] + '.lock')
+        lock = runner.lock(self.app.config['DB'] + '.lock')
         result = self.call(cli.check)
         lock.close()
         assert 'does the checks' in result.output
 
     def test_check_without_config(self):
-        os.remove(app.config['CONFIG'])
+        os.remove(self.app.config['CONFIG'])
         result = self.call(cli.check)
         assert 'cannot read' in result.output
         assert result.exit_code == 1
@@ -79,8 +74,10 @@ class TestCli:
         assert 'no checks yet' in self.call(cli.report).output
 
     def test_backup(self):
-        result = self.call(cli.backup, self.folder)
-        assert result.exit_code == 1 and 'no database' in result.output
+        path = self.call(cli.backup, self.folder).output.strip()
+        assert os.path.isfile(path)
+        result = self.call(cli.backup, '/nope')
+        assert result.exit_code == 1 and 'backup failed' in result.output
 
     def test_password(self):
         args = ('--password', 'long enough')
