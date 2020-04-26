@@ -1,6 +1,7 @@
 import fcntl
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import timedelta
 
 from flask import current_app
@@ -12,6 +13,7 @@ from pingboard.models import utc_now
 
 # seconds between two looks for sites to check
 TICK = 30
+WORKERS = 10
 
 
 def setup_log():
@@ -47,11 +49,17 @@ def due_sites(now=None):
 
 def run(conf, sites):
     broken = set()
-    for site in sites:
-        result = check_site(site, bool(conf.get('allow_private')))
-        last = store.save_check(site, result)
-        if not last.ok:
-            current_app.logger.warning('%s is down: %s', site.name, last.error)
-        store.save_outage(site, last)
-        yield site, last
-        alerts.notify(conf, site, broken)
+    allow_private = bool(conf.get('allow_private'))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        # threads get only plain data, the database stays in this one
+        jobs = {pool.submit(check_site, site.target(), allow_private): site
+                for site in sites}
+        for job in as_completed(jobs):
+            site = jobs[job]
+            last = store.save_check(site, job.result())
+            if not last.ok:
+                current_app.logger.warning('%s is down: %s', site.name,
+                                           last.error)
+            store.save_outage(site, last)
+            yield site, last
+            alerts.notify(conf, site, broken)

@@ -17,12 +17,13 @@ MAX_BODY = 512 * 1024
 USER_AGENT = 'pingboard/0.1'
 
 
-def check_site(site, allow_private=False):
-    if site.kind == 'tcp':
-        return check_port(site.url, allow_private)
-    if site.kind == 'dns':
-        return check_dns(site.url, site.record, site.expect_text)
-    return check(site.url, site.expect_text, site.ok_codes(), allow_private)
+def check_site(target, allow_private=False):
+    if target.kind == 'tcp':
+        return check_port(target.url, allow_private)
+    if target.kind == 'dns':
+        return check_dns(target.url, target.record, target.expect_text)
+    return check(target.url, target.expect_text, target.ok_codes,
+                 allow_private)
 
 
 def split_port(address):

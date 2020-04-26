@@ -1,3 +1,4 @@
+import threading
 import time
 from datetime import datetime, timedelta
 from unittest import mock
@@ -97,6 +98,22 @@ class TestAlerts:
         with mock.patch('pingboard.runner.check_site') as check:
             list(runner.run(self.conf, store.active_sites()))
         assert check.called is False
+
+
+def test_checks_run_at_the_same_time(database):
+    for name in 'abc':
+        store.save_site(Site(name=name, url='http://a/'))
+    # nobody gets over it until all three are there
+    barrier = threading.Barrier(3, timeout=10)
+
+    def check(target, allow_private):
+        barrier.wait()
+        return OK
+
+    with mock.patch('pingboard.runner.check_site', check):
+        result = list(runner.run({}, store.active_sites()))
+    assert sorted(site.name for site, last in result) == ['a', 'b', 'c']
+    assert Check.query.count() == 3
 
 
 def test_log_is_utc_and_unicode(app, database, capsys, monkeypatch):

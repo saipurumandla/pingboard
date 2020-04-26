@@ -1,10 +1,11 @@
+from collections import namedtuple
 from datetime import datetime, timedelta
 
 from flask_sqlalchemy import SQLAlchemy
 
-# minutes
 KINDS = {'http': 'web page', 'tcp': 'port', 'dns': 'dns record'}
 RECORDS = ('A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT')
+# minutes
 INTERVALS = (1, 5, 15, 30, 60)
 
 db = SQLAlchemy()
@@ -12,6 +13,9 @@ db = SQLAlchemy()
 
 def utc_now():
     return datetime.utcnow().replace(microsecond=0)
+
+
+Target = namedtuple('Target', 'kind url record expect_text ok_codes')
 
 
 class Site(db.Model):
@@ -49,8 +53,10 @@ class Site(db.Model):
             Maintenance.site_id == self.id, Maintenance.starts_at <= now,
             Maintenance.ends_at > now).count() > 0
 
-    def ok_codes(self):
-        return [int(code) for code in self.expect_status.split(',')]
+    def target(self):
+        codes = [int(code) for code in self.expect_status.split(',')]
+        return Target(self.kind, self.url, self.record, self.expect_text,
+                      codes)
 
 
 class Check(db.Model):

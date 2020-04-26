@@ -91,9 +91,9 @@ def test_closed_port():
 
 def test_port(url):
     address = url[7:].strip('/')
-    site = Site(kind='tcp', url=address)
-    assert checks.check_site(site)['error'] == 'private address'
-    result = checks.check_site(site, allow_private=True)
+    site = Site(kind='tcp', url=address, expect_status='200')
+    assert checks.check_site(site.target())['error'] == 'private address'
+    result = checks.check_site(site.target(), allow_private=True)
     assert result['ok'] is True and result['ms'] >= 0
 
 

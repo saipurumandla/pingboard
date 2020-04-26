@@ -41,7 +41,8 @@ def test_errors(error, text):
 
 def test_check_site():
     site = Site(kind='dns', url='example.com', record='MX',
+                expect_status='200',
                 expect_text='10 m.example.com')
     with answer('10 m.example.com.') as query:
-        assert checks.check_site(site)['ok'] is True
+        assert checks.check_site(site.target())['ok'] is True
     assert query.call_args[0] == ('example.com', 'MX')

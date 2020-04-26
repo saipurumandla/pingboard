@@ -30,8 +30,12 @@ class TestCli:
 
     def test_check(self):
         for name in ('one', 'two'):
-            store.save_site(Site(name=name, url='http://a/'))
-        with mock.patch('pingboard.runner.check_site', side_effect=[OK, DOWN]):
+            store.save_site(Site(name=name, url=f'http://{name}/'))
+
+        def check(target, allow_private):
+            return OK if target.url == 'http://one/' else DOWN
+
+        with mock.patch('pingboard.runner.check_site', check):
             result = self.call(cli.check, '-q')
         assert result.exit_code == 1
         assert 'two' in result.output and 'one' not in result.output
