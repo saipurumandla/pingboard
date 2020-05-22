@@ -1,8 +1,10 @@
 import fcntl
 import logging
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from queue import Queue
 
 from flask import current_app
 from flask.logging import default_handler
@@ -14,6 +16,8 @@ from pingboard.models import utc_now
 # seconds between two looks for sites to check
 TICK = 30
 WORKERS = 10
+# be nice to small servers with many sites
+MAX_PER_HOST = 2
 
 
 def setup_log():
@@ -47,19 +51,46 @@ def due_sites(now=None):
             yield site
 
 
+def make_lanes(sites):
+    # sites in one lane are checked one after the other
+    hosts = defaultdict(list)
+    for site in sites:
+        hosts[site.host()].append(site)
+    lanes = []
+    for same_host in hosts.values():
+        lanes += [same_host[n::MAX_PER_HOST] for n in range(MAX_PER_HOST)]
+    return [lane for lane in lanes if lane]
+
+
+def run_lane(lane, allow_private, results):
+    for site_id, target in lane:
+        try:
+            results.put((site_id, check_site(target, allow_private)))
+        except Exception as e:
+            results.put((site_id, e))
+
+
+def check_all(sites, allow_private):
+    results = Queue()
+    by_id = {site.id: site for site in sites}
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for lane in make_lanes(sites):
+            # threads get only plain data, the database stays in this one
+            lane = [(site.id, site.target()) for site in lane]
+            pool.submit(run_lane, lane, allow_private, results)
+        for _ in sites:
+            site_id, result = results.get()
+            if isinstance(result, Exception):
+                raise result
+            yield by_id[site_id], result
+
+
 def run(conf, sites):
     broken = set()
-    allow_private = bool(conf.get('allow_private'))
-    with ThreadPoolExecutor(WORKERS) as pool:
-        # threads get only plain data, the database stays in this one
-        jobs = {pool.submit(check_site, site.target(), allow_private): site
-                for site in sites}
-        for job in as_completed(jobs):
-            site = jobs[job]
-            last = store.save_check(site, job.result())
-            if not last.ok:
-                current_app.logger.warning('%s is down: %s', site.name,
-                                           last.error)
-            store.save_outage(site, last)
-            yield site, last
-            alerts.notify(conf, site, broken)
+    for site, result in check_all(sites, bool(conf.get('allow_private'))):
+        last = store.save_check(site, result)
+        if not last.ok:
+            current_app.logger.warning('%s is down: %s', site.name, last.error)
+        store.save_outage(site, last)
+        yield site, last
+        alerts.notify(conf, site, broken)

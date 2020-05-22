@@ -1,5 +1,6 @@
 from collections import namedtuple
 from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
 from flask_sqlalchemy import SQLAlchemy
 
@@ -52,6 +53,14 @@ class Site(db.Model):
         return Maintenance.query.filter(
             Maintenance.site_id == self.id, Maintenance.starts_at <= now,
             Maintenance.ends_at > now).count() > 0
+
+    def host(self):
+        # an url without scheme needs the slashes
+        url = self.url if self.kind == 'http' else '//' + self.url
+        try:
+            return urlsplit(url).hostname
+        except ValueError:
+            return None
 
     def target(self):
         codes = [int(code) for code in self.expect_status.split(',')]

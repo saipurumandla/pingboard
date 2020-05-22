@@ -102,7 +102,7 @@ class TestAlerts:
 
 def test_checks_run_at_the_same_time(database):
     for name in 'abc':
-        store.save_site(Site(name=name, url='http://a/'))
+        store.save_site(Site(name=name, url=f'http://{name}/'))
     # nobody gets over it until all three are there
     barrier = threading.Barrier(3, timeout=10)
 
@@ -114,6 +114,25 @@ def test_checks_run_at_the_same_time(database):
         result = list(runner.run({}, store.active_sites()))
     assert sorted(site.name for site, last in result) == ['a', 'b', 'c']
     assert Check.query.count() == 3
+
+
+def test_lanes():
+    sites = [Site(kind=kind, url=url) for kind, url in (
+        ('http', 'http://a.com/1'), ('http', 'https://u:p@A.com:81/'),
+        ('tcp', 'a.com:25'), ('dns', 'a.com'), ('tcp', '[::1]:25'),
+        ('http', 'http://[bad/'), ('http', 'http://b.com'))]
+    assert [site.host() for site in sites] == [
+        'a.com', 'a.com', 'a.com', 'a.com', '::1', None, 'b.com']
+    lanes = [[site.url for site in lane] for lane in runner.make_lanes(sites)]
+    assert lanes == [['http://a.com/1', 'a.com:25'],
+                     ['https://u:p@A.com:81/', 'a.com'], ['[::1]:25'],
+                     ['http://[bad/'], ['http://b.com']]
+
+
+def test_error_in_thread_is_not_hidden(database):
+    store.save_site(Site(name='a', url='http://a/'))
+    with mock.patch('pingboard.runner.check_site', side_effect=KeyError):
+        pytest.raises(KeyError, list, runner.run({}, store.active_sites()))
 
 
 def test_log_is_utc_and_unicode(app, database, capsys, monkeypatch):
