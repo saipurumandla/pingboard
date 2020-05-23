@@ -35,7 +35,7 @@ class TestCli:
         def check(target, allow_private):
             return OK if target.url == 'http://one/' else DOWN
 
-        with mock.patch('pingboard.runner.check_site', check):
+        with mock.patch('pingboard.runner.check_twice', check):
             result = self.call(cli.check, '-q')
         assert result.exit_code == 1
         assert 'two' in result.output and 'one' not in result.output
@@ -62,7 +62,7 @@ class TestCli:
     def test_unicode_names(self):
         text = 'sites: [{name: %s, url: "http://a/"}]'
         self.call(cli.import_sites, self.path('a.yaml', text % 'café'))
-        with mock.patch('pingboard.runner.check_site', side_effect=[DOWN]):
+        with mock.patch('pingboard.runner.check_twice', side_effect=[DOWN]):
             assert 'café' in self.call(cli.check).output
         assert 'café' in self.call(cli.report).output
         result = self.call(cli.import_sites, self.path('a.yaml', text % 'b'))

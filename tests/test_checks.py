@@ -17,6 +17,18 @@ def get_raises(error):
     return mock.patch('pingboard.checks.SafeSession.get', side_effect=error)
 
 
+def test_retry(monkeypatch):
+    monkeypatch.setattr(checks, 'RETRY_WAIT', 0)
+    up, down = {'ok': True, 'error': None}, {'ok': False, 'error': 'timeout'}
+    blocked = {'ok': False, 'error': 'private address'}
+    for results, expected in (([up], up), ([down, up], up),
+                              ([down, down], down), ([blocked], blocked)):
+        with mock.patch('pingboard.checks.check_site',
+                        side_effect=results) as check:
+            assert checks.check_twice('target') is expected
+        assert check.call_count == len(results)
+
+
 def test_200_is_ok():
     with get_returns(200):
         result = checks.check('http://a/')

@@ -13,8 +13,18 @@ from pingboard.safe_http import PrivateAddress, SafeSession, connect
 TIMEOUT = 10
 # for everything, a slow server can send one byte at a time
 TOTAL_TIMEOUT = 30
+RETRY_WAIT = 3
 MAX_BODY = 512 * 1024
 USER_AGENT = 'pingboard/0.1'
+
+
+def check_twice(target, allow_private=False):
+    result = check_site(target, allow_private)
+    if result['ok'] or result['error'] == 'private address':
+        return result
+    # one lost packet is not a failure
+    time.sleep(RETRY_WAIT)
+    return check_site(target, allow_private)
 
 
 def check_site(target, allow_private=False):

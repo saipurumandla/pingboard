@@ -10,7 +10,7 @@ from flask import current_app
 from flask.logging import default_handler
 
 from pingboard import alerts, store
-from pingboard.checks import check_site
+from pingboard.checks import check_twice
 from pingboard.models import utc_now
 
 # seconds between two looks for sites to check
@@ -65,7 +65,7 @@ def make_lanes(sites):
 def run_lane(lane, allow_private, results):
     for site_id, target in lane:
         try:
-            results.put((site_id, check_site(target, allow_private)))
+            results.put((site_id, check_twice(target, allow_private)))
         except Exception as e:
             results.put((site_id, e))
 

@@ -66,6 +66,8 @@ Without the `mail` or `slack` part these alerts are off. Restart after a change.
   followed. You can choose other status codes.
 - A port is ok when it can be opened. A dns record is ok when it exists, or when
   it has the value you want.
+- A failed check is repeated once after 3 seconds. Only the second result counts.
+- Up to 10 checks run at the same time, but never more than 2 on one host.
 - You get one alert after two failed checks in a row, and one when the site is
   back. Every site can choose mail, Slack or nothing.
 - In a maintenance the site is checked but sends no alerts. If it is still down

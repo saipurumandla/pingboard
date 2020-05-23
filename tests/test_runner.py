@@ -32,7 +32,7 @@ class TestAlerts:
                             name + ' ' + subject)
             return sender
 
-        with mock.patch('pingboard.runner.check_site', side_effect=results), \
+        with mock.patch('pingboard.runner.check_twice', side_effect=results), \
                 mock.patch('pingboard.alerts.mail.send', send('mail')), \
                 mock.patch('pingboard.alerts.slack.send', send('slack')):
             for _ in results:
@@ -95,7 +95,7 @@ class TestAlerts:
 
     def test_paused_site_is_not_checked(self):
         Site.query.first().paused = True
-        with mock.patch('pingboard.runner.check_site') as check:
+        with mock.patch('pingboard.runner.check_twice') as check:
             list(runner.run(self.conf, store.active_sites()))
         assert check.called is False
 
@@ -110,7 +110,7 @@ def test_checks_run_at_the_same_time(database):
         barrier.wait()
         return OK
 
-    with mock.patch('pingboard.runner.check_site', check):
+    with mock.patch('pingboard.runner.check_twice', check):
         result = list(runner.run({}, store.active_sites()))
     assert sorted(site.name for site, last in result) == ['a', 'b', 'c']
     assert Check.query.count() == 3
@@ -131,7 +131,7 @@ def test_lanes():
 
 def test_error_in_thread_is_not_hidden(database):
     store.save_site(Site(name='a', url='http://a/'))
-    with mock.patch('pingboard.runner.check_site', side_effect=KeyError):
+    with mock.patch('pingboard.runner.check_twice', side_effect=KeyError):
         pytest.raises(KeyError, list, runner.run({}, store.active_sites()))
 
 
