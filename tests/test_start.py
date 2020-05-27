@@ -25,8 +25,9 @@ def test_start(config):
     assert app.test_client().get('/login').status_code == 200
 
 
-def test_start_without_password(config):
+def test_start_without_password(config, capsys):
     config.write('secret_key: "%s"\n' % ('x' * 32))
     with pytest.raises(SystemExit) as e:
         pingboard.start()
-    assert 'admin_password_hash is missing' in str(e.value)
+    assert e.value.code == 4
+    assert 'admin_password_hash is missing' in capsys.readouterr().err

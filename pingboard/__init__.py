@@ -37,6 +37,8 @@ def start():
         conf = load_config(app.config['CONFIG'])
         auth.setup(app, conf)
     except ConfigError as e:
-        sys.exit(f'pingboard: {e}')
+        print(f'pingboard: {e}', file=sys.stderr)
+        # with this code gunicorn stops and does not try again and again
+        sys.exit(4)
     scheduler.start(app, conf)
     return app
