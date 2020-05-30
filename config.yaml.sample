@@ -1,7 +1,7 @@
 # for the web pages, make it with: flask password
 admin_password_hash: ""
 
-# make one: python -c "import os; print os.urandom(24).encode('hex')"
+# make one: python3 -c "import secrets; print(secrets.token_hex(24))"
 secret_key: ""
 
 # yes when the pages are behind nginx with https
