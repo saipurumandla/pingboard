@@ -1,0 +1,7 @@
+# only these go in the image
+*
+!pingboard
+!requirements.txt
+!wsgi.py
+!docker-start.sh
+**/__pycache__

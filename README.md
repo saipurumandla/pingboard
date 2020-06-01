@@ -42,6 +42,28 @@ Put the hash from the last command in `config.yaml`, and any long random text as
 
 Open http://127.0.0.1:5000/, log in and add your sites.
 
+## Docker
+
+The image has no config and no data in it. Both are in one folder, the user in
+the container has the id 1000 and must be able to write there:
+
+    docker build -t pingboard .
+    mkdir data
+    cp config.yaml.sample data/config.yaml
+    docker run --rm -it pingboard flask password
+
+Edit `data/config.yaml`, then start it:
+
+    docker run -d --name pingboard -p 127.0.0.1:8000:8000 \
+        -v "$PWD/data:/data" -e TZ=Europe/Berlin pingboard
+
+The database is made and updated at every start. `TZ` is the time zone of the
+pages. Other commands work like this:
+
+    docker exec pingboard flask backup /data
+
+## Server without Docker
+
 For a real server use gunicorn and nginx, all steps are in `docs/install.md`.
 
 ## Config

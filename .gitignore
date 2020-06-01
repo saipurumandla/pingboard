@@ -8,3 +8,4 @@ sites.yaml
 *.db
 *.lock
 backups/
+data/
