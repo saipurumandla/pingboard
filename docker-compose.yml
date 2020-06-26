@@ -1,0 +1,19 @@
+version: "3.7"
+
+services:
+  pingboard:
+    build: .
+    image: pingboard
+    restart: unless-stopped
+    ports:
+      # only for the proxy on this machine
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # config.yaml and the database
+      - ./data:/data
+    environment:
+      TZ: ${TZ:-UTC}
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"

@@ -9,3 +9,4 @@ sites.yaml
 *.lock
 backups/
 data/
+.env

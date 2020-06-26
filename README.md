@@ -47,20 +47,24 @@ Open http://127.0.0.1:5000/, log in and add your sites.
 The image has no config and no data in it. Both are in one folder, the user in
 the container has the id 1000 and must be able to write there:
 
-    docker build -t pingboard .
     mkdir data
     cp config.yaml.sample data/config.yaml
-    docker run --rm -it pingboard flask password
+    docker-compose build
+    docker-compose run --rm pingboard flask password
 
 Edit `data/config.yaml`, then start it:
 
-    docker run -d --name pingboard -p 127.0.0.1:8000:8000 \
-        -v "$PWD/data:/data" -e TZ=Europe/Berlin pingboard
+    docker-compose up -d
 
-The database is made and updated at every start. `TZ` is the time zone of the
-pages. Other commands work like this:
+It runs on http://127.0.0.1:8000/. Put a proxy with https in front if others use
+it. The pages are in UTC, write `TZ=Europe/Berlin` in a file `.env` for another
+time zone.
 
-    docker exec pingboard flask backup /data
+The database is made and updated at every start. Other commands work like this:
+
+    docker-compose exec pingboard flask backup /data
+
+To update, get the new code and run `docker-compose up -d --build`.
 
 ## Server without Docker
 
