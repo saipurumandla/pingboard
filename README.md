@@ -126,6 +126,9 @@ The rest needs a token. Make one on the page "API tokens" and send it as a heade
 
 A token can only read.
 
+`/health` needs no token. It answers 200 when the database can be read and the
+checks are running, if not 503. The Docker image uses it.
+
 ## Update from an old version
 
 Make a copy of `pingboard.db` first, or run `flask backup`.

@@ -1,9 +1,14 @@
 import atexit
+import os
+import time
 from datetime import datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from pingboard import runner, totals
+
+# seconds, one very slow site needs about one minute
+MAX_SILENCE = 300
 
 
 def start(app, conf):
@@ -24,11 +29,25 @@ def start(app, conf):
     return scheduler
 
 
+def beat(app):
+    # the time of the file tells all workers that the checks are running
+    os.utime(app.config['DB'] + '.lock')
+
+
+def is_running(app):
+    try:
+        age = time.time() - os.path.getmtime(app.config['DB'] + '.lock')
+    except OSError:
+        return False
+    return age < MAX_SILENCE
+
+
 def run(app, conf):
     with app.app_context():
         try:
+            beat(app)
             for site, last in runner.run(conf, list(runner.due_sites())):
-                pass
+                beat(app)
         except Exception:
             app.logger.exception('checks stopped')
 

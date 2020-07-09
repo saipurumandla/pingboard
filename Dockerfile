@@ -20,4 +20,8 @@ USER pingboard
 VOLUME /data
 EXPOSE 8000
 
+HEALTHCHECK --interval=1m --timeout=5s --start-period=20s CMD \
+    python -c "import requests; \
+    requests.get('http://127.0.0.1:8000/health').raise_for_status()"
+
 CMD ["./docker-start.sh"]

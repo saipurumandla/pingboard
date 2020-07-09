@@ -1,5 +1,6 @@
 import re
 from datetime import timedelta
+from unittest import mock
 
 import pytest
 
@@ -222,6 +223,20 @@ class TestPages:
         assert 'shop' in page and 'down' in page
         for word in ('http://', 'abc', 'timeout', 'hidden'):
             assert word not in page, word
+
+
+def test_health(app, database):
+    client = app.test_client()
+    with mock.patch('pingboard.scheduler.is_running', return_value=True):
+        r = client.get('/health')
+        assert r.status_code == 200 and r.get_json()['ok'] is True
+    r = client.get('/health')
+    assert r.status_code == 503
+    assert r.get_json() == {'ok': False, 'database': True, 'checks': False}
+    with mock.patch('pingboard.scheduler.is_running', return_value=True):
+        database.drop_all()
+        r = client.get('/health')
+    assert r.status_code == 503 and r.get_json()['database'] is False
 
 
 def test_bad_auth_config(app):

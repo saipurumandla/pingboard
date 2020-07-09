@@ -1,9 +1,11 @@
 import time
 
-from flask import (Blueprint, current_app, redirect, render_template, request,
-                   url_for)
+from flask import (Blueprint, current_app, jsonify, redirect, render_template,
+                   request, url_for)
+from sqlalchemy.exc import SQLAlchemyError
 
-from pingboard import auth, store
+from pingboard import auth, scheduler, store
+from pingboard.models import db
 
 bp = Blueprint('public', __name__)
 
@@ -14,6 +16,19 @@ def status():
     return render_template('status.html', sites=sites,
                            state=store.worst_state(s for _, s in sites),
                            now=time.strftime('%Y-%m-%d %H:%M %Z'))
+
+
+@bp.route('/health')
+def health():
+    try:
+        db.session.execute('select count(*) from sites')
+        database = True
+    except SQLAlchemyError:
+        current_app.logger.exception('health: no database')
+        database = False
+    checks = scheduler.is_running(current_app)
+    ok = database and checks
+    return jsonify(ok=ok, database=database, checks=checks), 200 if ok else 503
 
 
 @bp.route('/login', methods=['GET', 'POST'])
