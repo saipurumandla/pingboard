@@ -52,12 +52,18 @@ th:last-child, td:last-child { padding-right: 0; }
 .error { padding: 8px 12px; border-left: 4px solid #b3261e; background: #faeeec; }
 .new { padding: 8px 12px; border-left: 4px solid #2d7d38; background: #eef5ee; }
 .new code { word-break: break-all; }
+.incident { margin: 0 0 24px; }
+.incident.open { padding-left: 14px; border-left: 4px solid #b3261e; }
+.incident h3 { margin: 0 0 8px; font-size: 18px; }
+.incident .up { font-size: 14px; font-weight: normal; }
+.incident .note { margin: 0; }
+.incident .text { margin: 0 0 12px; white-space: pre-line; word-wrap: break-word; }
 .chart { position: relative; height: 220px; }
 .url { word-wrap: break-word; }
 .note { color: #666; font-size: 14px; }
 
 input[type=text], input[type=url], input[type=password],
-input[type=datetime-local] {
+input[type=datetime-local], textarea {
   width: 100%;
   max-width: 420px;
   padding: 7px 8px;

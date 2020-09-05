@@ -158,3 +158,23 @@ class ApiToken(db.Model):
     token_hash = db.Column(db.String(64), nullable=False, unique=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     used_at = db.Column(db.DateTime)
+
+
+class Incident(db.Model):
+    __tablename__ = 'incidents'
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100), nullable=False)
+    solved_at = db.Column(db.DateTime)
+    notes = db.relationship('IncidentNote', order_by='IncidentNote.id.desc()',
+                            cascade='all, delete-orphan')
+
+
+class IncidentNote(db.Model):
+    __tablename__ = 'incident_notes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    incident_id = db.Column(db.Integer, db.ForeignKey('incidents.id'),
+                            nullable=False)
+    at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    text = db.Column(db.Text, nullable=False)

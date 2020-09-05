@@ -4,7 +4,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 from sqlalchemy.exc import SQLAlchemyError
 
-from pingboard import auth, scheduler, store
+from pingboard import auth, incidents, scheduler, store
 from pingboard.models import db
 
 bp = Blueprint('public', __name__)
@@ -14,6 +14,9 @@ bp = Blueprint('public', __name__)
 def status():
     sites = store.public_states()
     return render_template('status.html', sites=sites,
+                           open=incidents.open_incidents(),
+                           solved=incidents.solved_incidents(
+                               incidents.SHOW_SOLVED),
                            state=store.worst_state(s for _, s in sites),
                            now=time.strftime('%Y-%m-%d %H:%M %Z'))
 

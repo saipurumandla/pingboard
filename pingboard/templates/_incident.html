@@ -1,0 +1,7 @@
+<div class="incident{% if not incident.solved_at %} open{% endif %}">
+  <h3>{{ incident.title }}{% if incident.solved_at %} <span class="up">solved</span>{% endif %}</h3>
+  {% for note in incident.notes %}
+  <p class="note">{{ note.at|local }}</p>
+  <p class="text">{{ note.text }}</p>
+  {% endfor %}
+</div>

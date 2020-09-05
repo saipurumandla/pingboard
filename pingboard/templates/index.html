@@ -17,5 +17,5 @@
 {% else %}
 <p>No sites yet.</p>
 {% endif %}
-<p><a href="{{ url_for('admin.add') }}">Add a site</a> | <a href="{{ url_for('public.status') }}">Public status page</a> | <a href="{{ url_for('admin.api_tokens') }}">API tokens</a></p>
+<p><a href="{{ url_for('admin.add') }}">Add a site</a> | <a href="{{ url_for('public.status') }}">Public status page</a> | <a href="{{ url_for('incidents.index') }}">Incidents</a> | <a href="{{ url_for('admin.api_tokens') }}">API tokens</a></p>
 {% endblock %}

@@ -15,16 +15,27 @@
     <p class="banner banner-unknown">Some states are not known</p>
     {% elif state == 'maintenance' %}
     <p class="banner banner-unknown">Maintenance, some sites can be down</p>
+    {% elif state == 'up' and open %}
+    <p class="banner banner-unknown">All sites answer, but there is an open incident</p>
     {% elif state == 'up' %}
     <p class="banner banner-up">All sites are up</p>
     {% else %}
     <p class="banner banner-unknown">Nothing is checked right now</p>
     {% endif %}
+    {% for incident in open %}
+    {% include "_incident.html" %}
+    {% endfor %}
     <table>
       {% for name, state in sites %}
       <tr><td>{{ name }}</td><td class="num {{ state }}">{{ state }}</td></tr>
       {% endfor %}
     </table>
+    {% if solved %}
+    <h2>Solved in the last two weeks</h2>
+    {% for incident in solved %}
+    {% include "_incident.html" %}
+    {% endfor %}
+    {% endif %}
     <p class="note">{{ now }}</p>
   </div>
 </body>

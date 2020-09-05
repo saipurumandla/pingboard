@@ -9,7 +9,8 @@ down.
 - uptime of the last day, week, month and year, and a list of outages
 - warning 14 days before a certificate ends
 - maintenance without alerts
-- public status page that shows only name and state
+- public status page that shows only name and state, and your notes about
+  incidents
 - JSON API to read the state from other programs
 
 It is one Flask app with a SQLite file. The checks run inside the app, no cron.

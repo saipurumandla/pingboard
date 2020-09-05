@@ -7,7 +7,7 @@ from flask_migrate import Migrate
 from pingboard import api, auth, cli, runner, scheduler
 from pingboard.config import ConfigError, load_config
 from pingboard.models import db
-from pingboard.views import admin, public
+from pingboard.views import admin, notes, public
 
 PACKAGE = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.dirname(PACKAGE)
@@ -24,7 +24,7 @@ def create_app(db_path=None, config_path=None):
     db.init_app(app)
     Migrate(app, db, directory=os.path.join(PACKAGE, 'migrations'),
             render_as_batch=True)
-    for module in (admin, public, api, cli):
+    for module in (admin, notes, public, api, cli):
         app.register_blueprint(module.bp)
     return app
 

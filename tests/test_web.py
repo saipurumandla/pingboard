@@ -204,6 +204,21 @@ class TestPages:
         self.post('/tokens/1/delete')
         assert tokens.find('Bearer ' + token) is None
 
+    def test_incidents(self):
+        assert self.client.get('/incidents').status_code == 302
+        assert self.post('/incidents/1').status_code == 302
+        self.login()
+        assert 'class="error"' in text(self.post('/incidents', title='x'))
+        self.post('/incidents', title='<b>mail', text='looking')
+        page = self.page('/status')
+        assert '&lt;b&gt;mail' in page and 'looking' in page
+        self.post('/incidents/1', text='new disk', solved=1)
+        page = self.page('/status')
+        assert page.index('Solved in') < page.index('new disk')
+        self.post('/incidents/1/delete')
+        assert 'new disk' not in self.page('/status')
+        assert self.client.get('/incidents/1').status_code == 404
+
     def test_not_found(self):
         self.login()
         for url in ('/site/9', '/site/9/edit', '/nope'):
