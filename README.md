@@ -127,6 +127,9 @@ The rest needs a token. Make one on the page "API tokens" and send it as a heade
 
 A token can only read.
 
+`/badge/1.svg` is a small image with the uptime of the last 30 days. It works only
+for public sites, the address is on the page of the site.
+
 `/health` needs no token. It answers 200 when the database can be read and the
 checks are running, if not 503. The Docker image uses it.
 

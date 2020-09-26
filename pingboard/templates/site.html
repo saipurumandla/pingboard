@@ -49,6 +49,12 @@
   {% endfor %}
 </table>
 {% endif %}
+{% if site.public %}
+<h2>Badge</h2>
+<p><img src="{{ url_for('public.badge', site_id=site.id) }}" alt="uptime"></p>
+<p class="url"><code>{{ url_for('public.badge', site_id=site.id, _external=True) }}</code><br>
+<span class="note">Uptime of 30 days for a readme or a web page. Everybody can see it.</span></p>
+{% endif %}
 <h2>Outages</h2>
 {% if outages %}
 <table>

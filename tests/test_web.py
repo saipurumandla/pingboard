@@ -240,6 +240,24 @@ class TestPages:
             assert word not in page, word
 
 
+def test_badge(app, database):
+    client = app.test_client()
+    for name, public in (('shop', True), ('hidden', False)):
+        store.save_site(Site(name=name, url='http://a/', public=public))
+    site = Site.query.get(1)
+    for result, word, color in ((None, 'no data', '#666'),
+                                (OK, '100.00%', '#2d7d38'),
+                                (DOWN, '50.00%', '#b3261e')):
+        if result:
+            store.save_check(site, result)
+        r = client.get('/badge/1.svg')
+        assert r.mimetype == 'image/svg+xml'
+        assert f'>{word}<' in text(r) and color in text(r)
+        assert 'shop' not in text(r)
+    for path in ('/badge/2.svg', '/badge/9.svg'):
+        assert client.get(path).status_code == 404
+
+
 def test_health(app, database):
     client = app.test_client()
     with mock.patch('pingboard.scheduler.is_running', return_value=True):

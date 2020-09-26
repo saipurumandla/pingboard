@@ -1,11 +1,11 @@
 import time
 
-from flask import (Blueprint, current_app, jsonify, redirect, render_template,
-                   request, url_for)
+from flask import (Blueprint, Response, current_app, jsonify, redirect,
+                   render_template, request, url_for)
 from sqlalchemy.exc import SQLAlchemyError
 
 from pingboard import auth, incidents, scheduler, store
-from pingboard.models import db
+from pingboard.models import Site, db
 
 bp = Blueprint('public', __name__)
 
@@ -19,6 +19,20 @@ def status():
                                incidents.SHOW_SOLVED),
                            state=store.worst_state(s for _, s in sites),
                            now=time.strftime('%Y-%m-%d %H:%M %Z'))
+
+
+@bp.route('/badge/<int:site_id>.svg')
+def badge(site_id):
+    Site.query.filter_by(id=site_id, public=True).first_or_404()
+    value = store.uptime(site_id, 30)
+    text = 'no data' if value is None else f'{value:.2f}%'
+    color = '#666'
+    if value is not None:
+        color = '#2d7d38' if value >= 99 else '#b3261e'
+    image = render_template('badge.svg', text=text, color=color,
+                            width=10 + 7 * len(text))
+    return Response(image, mimetype='image/svg+xml',
+                    headers={'Cache-Control': 'public, max-age=300'})
 
 
 @bp.route('/health')
