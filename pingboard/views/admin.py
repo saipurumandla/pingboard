@@ -1,8 +1,9 @@
-from flask import (Blueprint, abort, redirect, render_template, request,
-                   url_for)
+from flask import (Blueprint, Response, abort, redirect, render_template,
+                   request, stream_with_context, url_for)
 from werkzeug.exceptions import NotFound
 
 from pingboard import auth, certs, store, tokens, totals
+from pingboard.export import csv_lines
 from pingboard.models import (INTERVALS, KINDS, RECORDS, ApiToken, Maintenance,
                               Site, db, utc_now)
 
@@ -112,6 +113,15 @@ def save_form(title, row):
             error = e
     return render_template('form.html', title=title, site=form, error=error,
                            intervals=INTERVALS, kinds=KINDS, records=RECORDS)
+
+
+@bp.route('/site/<int:site_id>/checks.csv')
+def export(site_id):
+    Site.query.get_or_404(site_id)
+    name = f'pingboard-{site_id}.csv'
+    return Response(
+        stream_with_context(csv_lines(site_id)), mimetype='text/csv',
+        headers={'Content-Disposition': f'attachment; filename={name}'})
 
 
 @bp.route('/site/<int:site_id>/pause', methods=['POST'])

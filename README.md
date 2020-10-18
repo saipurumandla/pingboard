@@ -11,6 +11,7 @@ down.
 - maintenance without alerts
 - public status page that shows only name and state, and your notes about
   incidents
+- all checks of a site as CSV file
 - JSON API to read the state from other programs
 
 It is one Flask app with a SQLite file. The checks run inside the app, no cron.

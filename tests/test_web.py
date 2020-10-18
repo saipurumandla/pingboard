@@ -1,3 +1,4 @@
+import csv
 import re
 from datetime import timedelta
 from unittest import mock
@@ -218,6 +219,22 @@ class TestPages:
         self.post('/incidents/1/delete')
         assert 'new disk' not in self.page('/status')
         assert self.client.get('/incidents/1').status_code == 404
+
+    def test_csv(self, monkeypatch):
+        monkeypatch.setattr('pingboard.export.STEP', 2)
+        site = self.add('shop')
+        assert self.client.get('/site/1/checks.csv').status_code == 302
+        self.login()
+        for result in (OK, dict(DOWN, error='bad, "quoted"'), OK):
+            store.save_check(site, result)
+        store.save_check(self.add('other'), OK)
+        r = self.client.get('/site/1/checks.csv')
+        assert 'pingboard-1.csv' in r.headers['Content-Disposition']
+        rows = list(csv.reader(text(r).splitlines()))
+        assert [row[1:] for row in rows] == [
+            ['ok', 'status_code', 'ms', 'error'], ['1', '200', '12', ''],
+            ['0', '', '', 'bad, "quoted"'], ['1', '200', '12', '']]
+        assert rows[1][0].endswith('Z')
 
     def test_not_found(self):
         self.login()
