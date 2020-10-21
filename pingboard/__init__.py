@@ -6,6 +6,7 @@ from flask_migrate import Migrate
 
 from pingboard import api, auth, cli, runner, scheduler
 from pingboard.config import ConfigError, load_config
+from pingboard.headers import add_headers
 from pingboard.models import db
 from pingboard.views import admin, notes, public
 
@@ -24,6 +25,7 @@ def create_app(db_path=None, config_path=None):
     db.init_app(app)
     Migrate(app, db, directory=os.path.join(PACKAGE, 'migrations'),
             render_as_batch=True)
+    app.after_request(add_headers)
     for module in (admin, notes, public, api, cli):
         app.register_blueprint(module.bp)
     return app

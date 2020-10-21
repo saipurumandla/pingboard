@@ -257,6 +257,23 @@ class TestPages:
             assert word not in page, word
 
 
+def test_security_headers(app, database):
+    client = app.test_client()
+    for path in ('/status', '/login', '/', '/nope', '/static/style.css'):
+        headers = client.get(path).headers
+        assert "default-src 'none'" in headers['Content-Security-Policy'], path
+        assert headers['X-Frame-Options'] == 'DENY'
+        assert headers['X-Content-Type-Options'] == 'nosniff'
+        assert 'Strict-Transport-Security' not in headers
+    headers = app.test_client().get('/login').headers
+    assert headers['Cache-Control'] == 'no-store'
+    assert 'SameSite=Lax' in headers['Set-Cookie']
+    auth.setup(app, dict(CONF, https=True))
+    headers = app.test_client().get('/login').headers
+    assert 'Strict-Transport-Security' in headers
+    assert 'Secure' in headers['Set-Cookie']
+
+
 def test_badge(app, database):
     client = app.test_client()
     for name, public in (('shop', True), ('hidden', False)):

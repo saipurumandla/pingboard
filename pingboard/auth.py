@@ -21,6 +21,7 @@ def setup(app, conf):
     if not isinstance(secret, str) or len(secret) < 20:
         raise ConfigError('secret_key needs 20 or more characters, in quotes')
     app.secret_key = secret
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
     app.config['SESSION_COOKIE_SECURE'] = bool(conf.get('https'))
     app.config['ADMIN_PASSWORD_HASH'] = password_hash
     app.before_request(check_csrf)
