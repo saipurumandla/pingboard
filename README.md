@@ -16,7 +16,31 @@ down.
 
 It is one Flask app with a SQLite file. The checks run inside the app, no cron.
 
-## Install
+## Install with Docker
+
+The image has no config and no data in it. Both are in one folder, the user in
+the container has the id 1000 and must be able to write there:
+
+    git clone <this repo> pingboard
+    cd pingboard
+    mkdir data
+    cp config.yaml.sample data/config.yaml
+    docker-compose build
+    docker-compose run --rm pingboard flask password
+
+Edit `data/config.yaml`, then start it:
+
+    docker-compose up -d
+
+It runs on http://127.0.0.1:8000/. Put a proxy with https in front if others use
+it. The pages are in UTC, write `TZ=Europe/Berlin` in a file `.env` for another
+time zone.
+
+The database is made and updated at every start. Other commands work like this:
+
+    docker-compose exec pingboard flask backup /data
+
+## Install without Docker
 
 | Python | |
 |---|---|
@@ -43,32 +67,6 @@ Put the hash from the last command in `config.yaml`, and any long random text as
     python wsgi.py
 
 Open http://127.0.0.1:5000/, log in and add your sites.
-
-## Docker
-
-The image has no config and no data in it. Both are in one folder, the user in
-the container has the id 1000 and must be able to write there:
-
-    mkdir data
-    cp config.yaml.sample data/config.yaml
-    docker-compose build
-    docker-compose run --rm pingboard flask password
-
-Edit `data/config.yaml`, then start it:
-
-    docker-compose up -d
-
-It runs on http://127.0.0.1:8000/. Put a proxy with https in front if others use
-it. The pages are in UTC, write `TZ=Europe/Berlin` in a file `.env` for another
-time zone.
-
-The database is made and updated at every start. Other commands work like this:
-
-    docker-compose exec pingboard flask backup /data
-
-To update, get the new code and run `docker-compose up -d --build`.
-
-## Server without Docker
 
 For a real server use gunicorn and nginx, all steps are in `docs/install.md`.
 
@@ -138,12 +136,21 @@ checks are running, if not 503. The Docker image uses it.
 
 Make a copy of `pingboard.db` first, or run `flask backup`.
 
+With Docker:
+
+    git pull
+    docker-compose up -d --build
+
+Without Docker:
+
     git pull
     pip install -r requirements.txt
     export FLASK_APP=pingboard
     flask db upgrade
 
-Then restart it. Things to know:
+Then restart it. `CHANGELOG.md` has the list of changes. Things to know:
+
+- To move to Docker, put `config.yaml` and `pingboard.db` in the folder `data`.
 
 - Python 2 does not work any more. Make a new `env` with Python 3.8. The database
   and the config stay the same.
